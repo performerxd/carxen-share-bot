@@ -10,6 +10,8 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 
@@ -20,6 +22,13 @@ from app.core.logging_config import get_logger
 
 setup_logging()
 logger = get_logger(__name__)
+
+
+def run_migrations() -> None:
+    """Apply pending Alembic migrations synchronously at startup."""
+    alembic_ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    cfg = Config(str(alembic_ini))
+    command.upgrade(cfg, "head")
 
 
 class BotRuntime:
@@ -76,6 +85,13 @@ runtime = BotRuntime()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Ensure the schema exists before any handler touches the database.
+    # Railway runs the Docker CMD directly, so `alembic upgrade head` is not
+    # guaranteed to have run before uvicorn starts.
+    try:
+        run_migrations()
+    except Exception:
+        logger.exception("migration_failed_on_startup")
     errors = settings.validate_bot_runtime()
     if errors:
         for error in errors:
