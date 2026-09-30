@@ -29,7 +29,8 @@ class Settings(BaseSettings):
 
     # --- Infrastructure ---
     database_url: str = "postgresql+asyncpg://bot_user:change-me-db-password@postgres:5432/telegram_bot"
-    redis_url: str = "redis://redis:6379/0"
+    # Empty REDIS_URL = in-memory FSM storage (fine for a single app instance).
+    redis_url: str = ""
     webapp_host: str = "0.0.0.0"
     webapp_port: int = 8000
 
