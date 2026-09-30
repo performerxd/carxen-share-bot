@@ -52,13 +52,11 @@ class Settings(BaseSettings):
         url = self.database_url
         if url:
             if url.startswith("postgres://") or url.startswith("postgresql://"):
-                url = url.replace("postgres://", "postgresql+asyncpg://", 1).replace(
-                    "postgresql://", "postgresql+asyncpg://", 1
-                )
-            if url.startswith("postgresql+asyncpg://") and "sslmode" not in url:
-                if "railway.internal" not in url and "localhost" not in url and "127.0.0.1" not in url:
-                    separator = "&" if "?" in url else "?"
-                    url = f"{url}{separator}sslmode=require"
+                url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+                if url.startswith("postgresql://"):
+                    url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+            # SSL for public hosts is applied in _pg_connect_args (asyncpg uses
+            # an `ssl` connect arg, not an `sslmode` URL query parameter).
             self.database_url = url
 
     @property

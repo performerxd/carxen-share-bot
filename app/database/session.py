@@ -22,6 +22,10 @@ def _pg_connect_args(url: str) -> dict:
     # *.pooler.supabase.com. Disabling the cache is safe in both cases.
     if host.endswith("pooler.supabase.com") or port == 6543 or host.endswith("supabase.co"):
         connect_args["statement_cache_size"] = 0
+    # asyncpg expects `ssl` as a connect argument (not an `sslmode` URL param).
+    # Public hosts must use TLS; local/internal hosts stay plain.
+    if host not in ("localhost", "127.0.0.1", "::1", "postgres") and "railway.internal" not in host:
+        connect_args["ssl"] = "require"
     return connect_args
 
 
