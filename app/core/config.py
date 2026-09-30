@@ -50,6 +50,10 @@ class Settings(BaseSettings):
         # Accept Railway/Heroku style postgres URLs (postgres:// or postgresql://)
         # and convert them to SQLAlchemy asyncpg format with SSL when public.
         url = self.database_url
+        # Strip whitespace/newlines/quotes that sneaking into platform env vars
+        # (e.g. pasted values in Railway) — asyncpg treats them as part of the
+        # database name and fails with "database ... does not exist".
+        url = url.strip().strip("'\"").strip()
         if url:
             if url.startswith("postgres://") or url.startswith("postgresql://"):
                 url = url.replace("postgres://", "postgresql+asyncpg://", 1)
