@@ -1,4 +1,6 @@
 """Async engine and session factory."""
+from urllib.parse import urlsplit
+
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -9,10 +11,27 @@ from sqlalchemy.ext.asyncio import (
 from app.core.config import settings
 
 
+def _pg_connect_args(url: str) -> dict:
+    """Connection args for pooled Postgres providers (Supabase, Railway)."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    port = parts.port or 5432
+    connect_args: dict = {}
+    # Supabase pooler (PgBouncer) breaks with prepared statement caching.
+    # The transaction pooler listens on 6543; session pooler on 5432 at
+    # *.pooler.supabase.com. Disabling the cache is safe in both cases.
+    if host.endswith("pooler.supabase.com") or port == 6543 or host.endswith("supabase.co"):
+        connect_args["statement_cache_size"] = 0
+    return connect_args
+
+
 def create_engine() -> AsyncEngine:
     kwargs: dict = {"pool_pre_ping": True, "echo": False}
     if settings.database_url.startswith("postgresql"):
         kwargs.update({"pool_size": 10, "max_overflow": 20})
+        connect_args = _pg_connect_args(settings.database_url)
+        if connect_args:
+            kwargs["connect_args"] = connect_args
     return create_async_engine(settings.database_url, **kwargs)
 
 

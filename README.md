@@ -194,6 +194,29 @@ the bot (polling), database migrations and the admin panel on Railway's `$PORT`.
 Webhook mode instead: after generating the domain set `BOT_MODE=webhook` and
 `WEBHOOK_URL=https://<your-domain>` — the app registers the webhook on startup.
 
+### Using Supabase as the database
+
+You can host the Postgres database on [Supabase](https://supabase.com) (free tier works)
+instead of the Railway PostgreSQL plugin — Redis still needs a separate provider
+(Railway Redis or a free [Upstash](https://upstash.com) Redis).
+
+1. Create a Supabase project.
+2. Go to **Project Settings → Database → Connection string → Session pooler** (port 5432)
+   and copy the URI.
+3. Replace `[YOUR-PASSWORD]` with the database password and set it in Railway variables
+   (or `.env`) as:
+
+   ```
+   DATABASE_URL=postgresql://postgres.xxxx:PASSWORD@aws-0-region.pooler.supabase.com:5432/postgres
+   ```
+
+   Both plain `postgresql://` and `postgresql+asyncpg://` forms are accepted; SSL is added
+   automatically. PgBouncer-safe connection settings (disabled statement caching) are
+   applied automatically for Supabase pooler hosts, including for Alembic migrations.
+
+4. Recommended: use the **Session pooler** (5432) rather than the transaction pooler (6543)
+   for the best compatibility.
+
 ## 12. Webhook configuration
 
 Set in `.env`:
