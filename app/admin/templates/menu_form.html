@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set active_nav = "menus" %}
+{% block title %}{{ 'Edit menu' if menu else 'New menu' }} — Bot Admin{% endblock %}
+{% block content %}
+<h1>{{ 'Edit: ' ~ (menu.emoji or '') ~ ' ' ~ menu.title if menu else 'New menu button' }}</h1>
+<div class="panel">
+<form method="post" action="{{ '/admin/menus/' ~ menu.id ~ '/edit' if menu else '/admin/menus/new' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Button title *</label>
+  <input type="text" name="title" value="{{ menu.title if menu else '' }}" required>
+
+  <label>Emoji</label>
+  <input type="text" name="emoji" value="{{ menu.emoji or '' }}" placeholder="🎬" maxlength="16">
+
+  <label>Linked content</label>
+  <select name="content_id">
+    <option value="">— none —</option>
+    {% for c in contents %}
+    <option value="{{ c.id }}" {{ 'selected' if menu and menu.content_id == c.id }}>#{{ c.id }} — {{ c.title }} ({{ c.content_type.value }}{% if c.required_points %}, {{ c.required_points }} pts{% endif %})</option>
+    {% endfor %}
+  </select>
+
+  <label>Required points (0 = free)</label>
+  <input type="number" name="required_points" value="{{ menu.required_points if menu else 0 }}" min="0">
+
+  <label>Parent (for sub-menus)</label>
+  <select name="parent_id">
+    <option value="">— top level —</option>
+    {% for m in menus %}
+    {% if not menu or m.id != menu.id %}
+    <option value="{{ m.id }}" {{ 'selected' if menu and menu.parent_id == m.id }}>{{ (m.emoji or '') ~ ' ' ~ m.title }}</option>
+    {% endif %}
+    {% endfor %}
+  </select>
+
+  <label>Sort order</label>
+  <input type="number" name="sort_order" value="{{ menu.sort_order if menu else 0 }}">
+
+  <label class="checkbox"><input type="checkbox" name="is_active" {{ 'checked' if (menu and menu.is_active) or not menu }}> Active</label>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ 'Save changes' if menu else 'Create button' }}</button>
+    <a class="btn" href="/admin/menus">Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}

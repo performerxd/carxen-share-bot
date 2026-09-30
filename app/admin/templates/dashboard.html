@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set active_nav = "dashboard" %}
+{% block title %}Dashboard — Bot Admin{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="cards">
+  <div class="card"><div class="card-value">{{ stats.total_users }}</div><div class="card-label">Total Users</div></div>
+  <div class="card"><div class="card-value">{{ stats.verified_users }}</div><div class="card-label">Verified Users</div></div>
+  <div class="card"><div class="card-value">{{ stats.joined_today }}</div><div class="card-label">Joined Today</div></div>
+  <div class="card"><div class="card-value">{{ stats.joined_week }}</div><div class="card-label">Joined This Week</div></div>
+  <div class="card"><div class="card-value">{{ stats.total_referrals }}</div><div class="card-label">Total Referrals</div></div>
+  <div class="card"><div class="card-value">{{ stats.points_issued }}</div><div class="card-label">Points Issued</div></div>
+  <div class="card"><div class="card-value">{{ stats.open_tickets }}</div><div class="card-label">Open Tickets</div></div>
+  <div class="card"><div class="card-value">{{ stats.active_content }}</div><div class="card-label">Active Content</div></div>
+  <div class="card"><div class="card-value">{{ stats.locked_content }}</div><div class="card-label">Locked Content</div></div>
+  <div class="card"><div class="card-value">{{ stats.active_menus }}</div><div class="card-label">Active Menu Items</div></div>
+</div>
+{% endblock %}

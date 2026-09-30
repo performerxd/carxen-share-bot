@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set active_nav = "users" %}
+{% block title %}User {{ user.full_name }} — Bot Admin{% endblock %}
+{% block content %}
+<h1>👤 {{ user.full_name }} {{ user.display_username or '' }}</h1>
+<div class="grid-2">
+  <div class="panel">
+    <h2>Profile</h2>
+    <table class="kv">
+      <tr><th>Telegram ID</th><td><code>{{ user.telegram_id }}</code></td></tr>
+      <tr><th>Points</th><td>⭐ {{ user.points }}</td></tr>
+      <tr><th>Referral count</th><td>{{ referral_count }}</td></tr>
+      <tr><th>Verified</th><td>{{ '✅ yes' if user.is_verified else '❌ no' }}</td></tr>
+      <tr><th>Status</th><td>{{ '🚫 blocked' if user.is_blocked else 'active' }}</td></tr>
+      <tr><th>Language</th><td>{{ user.language_code or '—' }}</td></tr>
+      <tr><th>Registered</th><td>{{ user.created_at.strftime('%d %B %Y, %H:%M') if user.created_at }}</td></tr>
+      <tr><th>Last activity</th><td>{{ user.last_activity_at.strftime('%d %B %Y, %H:%M') if user.last_activity_at }}</td></tr>
+      <tr><th>Referred by</th><td>{% if user.referred_by_id %}<a href="/admin/users/{{ user.referred_by_id }}">user #{{ user.referred_by_id }}</a>{% else %}—{% endif %}</td></tr>
+    </table>
+    <form method="post" action="/admin/users/{{ user.id }}/block" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="blocked" value="{{ '0' if user.is_blocked else '1' }}">
+      <button type="submit" class="btn {{ 'btn-success' if user.is_blocked else 'btn-danger' }}">
+        {{ 'Unblock user' if user.is_blocked else 'Block user' }}
+      </button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Adjust points</h2>
+    <form method="post" action="/admin/users/{{ user.id }}/points">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Amount (use a negative number to subtract)</label>
+      <input type="number" name="amount" value="1" required>
+      <label>Reason (logged in the audit trail)</label>
+      <input type="text" name="reason" placeholder="e.g. Promotional reward" required>
+      <button type="submit" class="btn btn-primary">Apply</button>
+    </form>
+    <p class="muted small">Every change is recorded as a point transaction and in the audit log.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Point transactions</h2>
+  {% if transactions %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Amount</th><th>Type</th><th>Reason</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for t in transactions %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td class="{{ 'pos' if t.amount > 0 else 'neg' }}">{{ '%+d'|format(t.amount) }}</td>
+        <td>{{ t.transaction_type.value }}</td>
+        <td>{{ t.reason or '—' }}</td>
+        <td>{{ t.created_at.strftime('%d %b %Y %H:%M') if t.created_at }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">No transactions yet.</div>{% endif %}
+</div>
+
+<div class="panel">
+  <h2>Referred users ({{ referred_users|length }})</h2>
+  {% if referred_users %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>User</th><th>Telegram ID</th><th>Verified</th><th>Points</th></tr></thead>
+    <tbody>
+    {% for u in referred_users %}
+      <tr>
+        <td><a href="/admin/users/{{ u.id }}">{{ u.full_name }}</a></td>
+        <td><code>{{ u.telegram_id }}</code></td>
+        <td>{{ '✅' if u.is_verified else '❌' }}</td>
+        <td>⭐ {{ u.points }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">No referrals yet.</div>{% endif %}
+</div>
+{% endblock %}

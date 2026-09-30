@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set active_nav = "broadcasts" %}
+{% block title %}Broadcasts — Bot Admin{% endblock %}
+{% block content %}
+<h1>Broadcasts</h1>
+
+<div class="cards">
+  <div class="card"><div class="card-value">{{ totals.sent }}</div><div class="card-label">Sent</div></div>
+  <div class="card"><div class="card-value">{{ totals.delivered }}</div><div class="card-label">Delivered</div></div>
+  <div class="card"><div class="card-value">{{ totals.failed }}</div><div class="card-label">Failed</div></div>
+  <div class="card"><div class="card-value">{{ totals.blocked }}</div><div class="card-label">Blocked</div></div>
+</div>
+
+<div class="panel">
+  <h2>New broadcast</h2>
+  <form method="post" action="/admin/broadcasts">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Audience</label>
+    <select name="audience">
+      <option value="all">All users</option>
+      <option value="verified">Verified users only</option>
+      <option value="min_points">Users with minimum points</option>
+    </select>
+    <label>Minimum points (only used with "Users with minimum points")</label>
+    <input type="number" name="min_points" value="0" min="0">
+    <label>Content type</label>
+    <select name="content_type">
+      <option value="text">Text</option>
+      <option value="photo">Photo</option>
+      <option value="video">Video</option>
+      <option value="animation">GIF / Animation</option>
+      <option value="document">Document</option>
+      <option value="audio">Audio</option>
+    </select>
+    <label>Message text (or media caption)</label>
+    <textarea name="text" rows="4" placeholder="HTML formatting supported (b, i, a)"></textarea>
+    <label>Telegram file ID (required for media types)</label>
+    <input type="text" name="telegram_file_id" placeholder="BQACAgIAAx…">
+    <button type="submit" class="btn btn-primary">Queue broadcast</button>
+  </form>
+  <p class="muted small">Delivery runs in the background at a safe, rate-limited speed (~20 messages/second) and this page's table updates as it progresses.</p>
+</div>
+
+{% if broadcasts %}
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Audience</th><th>Type</th><th>Status</th><th>Total</th><th>Delivered</th><th>Failed</th><th>Blocked</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for b in broadcasts %}
+    <tr>
+      <td>{{ b.id }}</td>
+      <td>{{ b.audience.value }}{% if b.min_points %} ({{ b.min_points }}+ pts){% endif %}</td>
+      <td>{{ b.content_type }}</td>
+      <td><span class="badge badge-{{ b.status.value }}">{{ b.status.value }}</span></td>
+      <td>{{ b.total }}</td>
+      <td>{{ b.delivered }}</td>
+      <td>{{ b.failed }}</td>
+      <td>{{ b.blocked }}</td>
+      <td>{{ b.created_at.strftime('%d %b %Y %H:%M') if b.created_at }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No broadcasts sent yet.</div>
+{% endif %}
+{% endblock %}

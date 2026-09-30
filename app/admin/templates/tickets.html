@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% set active_nav = "tickets" %}
+{% block title %}Support — Bot Admin{% endblock %}
+{% block content %}
+<h1>Support tickets <span class="muted">({{ total }})</span></h1>
+<form method="get" action="/admin/tickets" class="toolbar">
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for s in statuses %}
+    <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="q" value="{{ query }}" placeholder="Ticket # or user Telegram ID">
+  <button type="submit" class="btn">Filter</button>
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Ticket</th><th>User</th><th>Status</th><th>Messages</th><th>Created</th><th>Updated</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>#{{ row.ticket.id }}</td>
+      <td>{% if row.user %}{{ row.user.full_name }} <code>{{ row.user.telegram_id }}</code>{% else %}user #{{ row.ticket.user_id }}{% endif %}</td>
+      <td><span class="badge badge-{{ row.ticket.status.value }}">{{ row.ticket.status.value }}</span></td>
+      <td>{{ row.ticket.messages|length }}</td>
+      <td>{{ row.ticket.created_at.strftime('%d %b %Y %H:%M') if row.ticket.created_at }}</td>
+      <td>{{ row.ticket.updated_at.strftime('%d %b %Y %H:%M') if row.ticket.updated_at }}</td>
+      <td><a class="btn btn-sm" href="/admin/tickets/{{ row.ticket.id }}">Open</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No tickets match the filter.</div>
+{% endif %}
+{% endblock %}

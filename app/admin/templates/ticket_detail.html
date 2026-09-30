@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% set active_nav = "tickets" %}
+{% block title %}Ticket #{{ ticket.id }} — Bot Admin{% endblock %}
+{% block content %}
+<h1>Ticket #{{ ticket.id }} <span class="badge badge-{{ ticket.status.value }}">{{ ticket.status.value }}</span></h1>
+
+<div class="grid-2">
+  <div class="panel">
+    <h2>User</h2>
+    {% if user %}
+    <p><a href="/admin/users/{{ user.id }}">{{ user.full_name }}</a> {{ user.display_username or '' }}<br>
+    <code>{{ user.telegram_id }}</code></p>
+    {% else %}<p class="muted">User record missing.</p>{% endif %}
+    <p class="muted small">Created: {{ ticket.created_at.strftime('%d %b %Y, %H:%M') if ticket.created_at }}
+    {% if ticket.closed_at %} · Closed: {{ ticket.closed_at.strftime('%d %b %Y, %H:%M') }}{% endif %}</p>
+  </div>
+  <div class="panel">
+    <h2>Actions</h2>
+    <form method="post" action="/admin/tickets/{{ ticket.id }}/status">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Status</label>
+      <select name="status">
+        {% for s in statuses %}
+        <option value="{{ s }}" {{ 'selected' if ticket.status.value == s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Update status</button>
+    </form>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Conversation</h2>
+  {% for msg in ticket.messages %}
+  <div class="message {{ 'msg-admin' if msg.sender_type.value == 'admin' else 'msg-user' }}">
+    <div class="msg-meta">{{ msg.sender_type.value }} · {{ msg.created_at.strftime('%d %b %Y %H:%M') if msg.created_at }}{% if msg.message_type != 'text' %} · {{ msg.message_type }}{% if msg.telegram_file_id %} (file: <code>{{ msg.telegram_file_id[:24] }}…</code>){% endif %}{% endif %}</div>
+    <div>{{ msg.text or '— media message —' }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if ticket.status.value != 'closed' %}
+<div class="panel">
+  <h2>Reply to the user</h2>
+  <form method="post" action="/admin/tickets/{{ ticket.id }}/reply">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <textarea name="reply" rows="4" required placeholder="Your reply will be delivered to the user in Telegram"></textarea>
+    <button type="submit" class="btn btn-primary">Send reply</button>
+  </form>
+</div>
+{% else %}
+<div class="panel muted">This ticket is closed. Reopen it via the status selector above.</div>
+{% endif %}
+{% endblock %}

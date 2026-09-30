@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Bot Admin</title>
+  <link rel="stylesheet" href="/admin/static/style.css">
+</head>
+<body class="login-body">
+  <div class="login-card">
+    <h1>🤖 Bot Admin</h1>
+    <p class="muted">Sign in to the admin panel</p>
+    {% if error %}<div class="toast toast-error">{{ error }}</div>{% endif %}
+    <form method="post" action="/admin/login">
+      <label>Username</label>
+      <input type="text" name="username" required autofocus autocomplete="username">
+      <label>Password</label>
+      <input type="password" name="password" required autocomplete="current-password">
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+  </div>
+</body>
+</html>

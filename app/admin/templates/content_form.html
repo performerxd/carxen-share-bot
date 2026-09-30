@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set active_nav = "content" %}
+{% block title %}{{ 'Edit content' if content else 'New content' }} — Bot Admin{% endblock %}
+{% block content %}
+<h1>{{ 'Edit: ' ~ content.title if content else 'New content' }}</h1>
+<div class="panel">
+<form method="post" action="{{ '/admin/content/' ~ content.id ~ '/edit' if content else '/admin/content/new' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Title *</label>
+  <input type="text" name="title" value="{{ content.title if content else '' }}" required>
+
+  <label>Description (internal note)</label>
+  <textarea name="description" rows="2">{{ content.description or '' }}</textarea>
+
+  <label>Content type</label>
+  <select name="content_type">
+    {% for t in content_types %}
+    <option value="{{ t }}" {{ 'selected' if content and content.content_type.value == t }}>{{ t }}</option>
+    {% endfor %}
+  </select>
+
+  <label>Telegram file ID (for photo / video / animation / document / audio)</label>
+  <input type="text" name="telegram_file_id" value="{{ content.telegram_file_id or '' }}" placeholder="BQACAgIAAx…">
+
+  <label>Text content (for TEXT type)</label>
+  <textarea name="text_content" rows="4">{{ content.text_content or '' }}</textarea>
+
+  <label>Caption (for media types)</label>
+  <textarea name="caption" rows="2">{{ content.caption or '' }}</textarea>
+
+  <label>Required points (0 = free)</label>
+  <input type="number" name="required_points" value="{{ content.required_points if content else 0 }}" min="0">
+
+  <label>Sort order</label>
+  <input type="number" name="sort_order" value="{{ content.sort_order if content else 0 }}">
+
+  <label class="checkbox"><input type="checkbox" name="is_active" {{ 'checked' if (content and content.is_active) or not content }}> Active (visible in the bot)</label>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ 'Save changes' if content else 'Create content' }}</button>
+    <a class="btn" href="/admin/content">Cancel</a>
+  </div>
+</form>
+</div>
+{% endblock %}

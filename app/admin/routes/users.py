@@ -1,0 +1,103 @@
+"""User management."""
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import RedirectResponse
+
+from app.admin.auth import AdminSession, check_csrf
+from app.admin.deps import audit, flash_from_request, page_params, redirect_with_flash, render
+from app.database.repositories.points import PointRepository
+from app.database.repositories.referrals import ReferralRepository
+from app.database.repositories.users import UserRepository
+from app.database.session import session_factory
+from app.services.points_service import PointsService
+
+router = APIRouter(prefix="/users")
+
+
+@router.get("")
+async def users_list(request: Request, admin_session: AdminSession):
+    page, per_page, offset = page_params(request)
+    query = request.query_params.get("q") or None
+    async with session_factory() as session:
+        users, total = await UserRepository(session).search(
+            query=query, limit=per_page, offset=offset
+        )
+    total_pages = max(1, (total + per_page - 1) // per_page)
+    return render(
+        "users.html",
+        request,
+        admin_session,
+        users=users,
+        total=total,
+        page=page,
+        total_pages=total_pages,
+        query=query or "",
+        flash=flash_from_request(request),
+    )
+
+
+@router.get("/{user_id}")
+async def user_detail(user_id: int, request: Request, admin_session: AdminSession):
+    async with session_factory() as session:
+        repo = UserRepository(session)
+        user = await repo.get_by_id(user_id)
+        if user is None:
+            return redirect_with_flash("/users", "User not found.", "error")
+        referrals = ReferralRepository(session)
+        referred_users = await referrals.referred_users_for(user.id)
+        transactions = await PointRepository(session).history_for_user(user.id, limit=50)
+    return render(
+        "user_detail.html",
+        request,
+        admin_session,
+        user=user,
+        referred_users=referred_users,
+        transactions=transactions,
+        referral_count=len(referred_users),
+        flash=flash_from_request(request),
+    )
+
+
+@router.post("/{user_id}/points")
+async def adjust_points(user_id: int, request: Request, admin_session: AdminSession):
+    await check_csrf(request, admin_session)
+    form = await request.form()
+    try:
+        amount = int(str(form.get("amount", "0")))
+    except ValueError:
+        amount = 0
+    reason = str(form.get("reason", "")).strip() or "Manual adjustment"
+    async with session_factory() as session:
+        service = PointsService(session)
+        result = await service.admin_adjust(
+            user_id=user_id,
+            amount=amount,
+            reason=reason,
+            admin_label=admin_session.get("username", "admin"),
+            audit_log=AuditService(session).log,
+        )
+        await session.commit()
+    if not result.ok:
+        return redirect_with_flash(f"/users/{user_id}", result.reason, "error")
+    sign = "+" if amount > 0 else ""
+    return redirect_with_flash(
+        f"/users/{user_id}", f"Points adjusted ({sign}{amount}). New balance: {result.new_balance}"
+    )
+
+
+@router.post("/{user_id}/block")
+async def toggle_block(user_id: int, request: Request, admin_session: AdminSession):
+    await check_csrf(request, admin_session)
+    form = await request.form()
+    blocked = str(form.get("blocked", "")) == "1"
+    async with session_factory() as session:
+        user = await UserRepository(session).get_by_id(user_id)
+        if user is not None:
+            await UserRepository(session).set_blocked(user, blocked)
+            await session.commit()
+            await audit(
+                "user_block" if blocked else "user_unblock",
+                admin_session,
+                target_type="user",
+                target_id=str(user.telegram_id),
+            )
+    return redirect_with_flash(f"/users/{user_id}", "User updated.")

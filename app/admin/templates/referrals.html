@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set active_nav = "referrals" %}
+{% block title %}Referrals — Bot Admin{% endblock %}
+{% block content %}
+<h1>Referrals <span class="muted">({{ total }})</span></h1>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>Referrer</th><th>Referred user</th><th>Status</th><th>Points awarded</th><th>Created</th><th>Activated</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.referral.id }}</td>
+      <td>{% if row.referrer %}<a href="/admin/users/{{ row.referrer.id }}">{{ row.referrer.full_name }}</a> <code>{{ row.referrer.telegram_id }}</code>{% else %}deleted{% endif %}</td>
+      <td>{% if row.referred %}<a href="/admin/users/{{ row.referred.id }}">{{ row.referred.full_name }}</a> <code>{{ row.referred.telegram_id }}</code>{% else %}deleted{% endif %}</td>
+      <td><span class="badge badge-{{ row.referral.status.value }}">{{ row.referral.status.value }}</span></td>
+      <td>{{ row.referral.points_awarded }}</td>
+      <td>{{ row.referral.created_at.strftime('%d %b %Y %H:%M') if row.referral.created_at }}</td>
+      <td>{{ row.referral.activated_at.strftime('%d %b %Y %H:%M') if row.referral.activated_at else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No referrals recorded yet. A referral becomes active after the referred user completes verification.</div>
+{% endif %}
+{% endblock %}

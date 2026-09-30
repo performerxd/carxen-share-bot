@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set active_nav = "transactions" %}
+{% block title %}Point Transactions — Bot Admin{% endblock %}
+{% block content %}
+<h1>Point transactions <span class="muted">({{ total }})</span></h1>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>User</th><th>Amount</th><th>Type</th><th>Reason</th><th>Reference</th><th>Date</th></tr></thead>
+  <tbody>
+  {% for tx, user in rows %}
+    <tr>
+      <td>{{ tx.id }}</td>
+      <td><a href="/admin/users/{{ user.id }}">{{ user.full_name }}</a> <code>{{ user.telegram_id }}</code></td>
+      <td class="{{ 'pos' if tx.amount > 0 else 'neg' }}">{{ '%+d'|format(tx.amount) }}</td>
+      <td>{{ tx.transaction_type.value }}</td>
+      <td>{{ tx.reason or '—' }}</td>
+      <td>{{ tx.reference_id or '—' }}</td>
+      <td>{{ tx.created_at.strftime('%d %b %Y %H:%M') if tx.created_at }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No point transactions recorded yet.</div>
+{% endif %}
+{% endblock %}

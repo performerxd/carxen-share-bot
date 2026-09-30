@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Bot Admin{% endblock %}</title>
+  <link rel="stylesheet" href="/admin/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">🤖 Bot Admin</div>
+    <nav>
+      <a href="/admin" class="{{ 'active' if active_nav == 'dashboard' }}">📊 Dashboard</a>
+      <a href="/admin/users" class="{{ 'active' if active_nav == 'users' }}">👥 Users</a>
+      <a href="/admin/referrals" class="{{ 'active' if active_nav == 'referrals' }}">🔗 Referrals</a>
+      <a href="/admin/content" class="{{ 'active' if active_nav == 'content' }}">📦 Content</a>
+      <a href="/admin/menus" class="{{ 'active' if active_nav == 'menus' }}">🧩 Menus</a>
+      <a href="/admin/tickets" class="{{ 'active' if active_nav == 'tickets' }}">🎫 Support</a>
+      <a href="/admin/broadcasts" class="{{ 'active' if active_nav == 'broadcasts' }}">📢 Broadcasts</a>
+      <a href="/admin/transactions" class="{{ 'active' if active_nav == 'transactions' }}">⭐ Transactions</a>
+      <a href="/admin/settings" class="{{ 'active' if active_nav == 'settings' }}">⚙️ Settings</a>
+      <a href="/admin/audit" class="{{ 'active' if active_nav == 'audit' }}">📜 Audit Logs</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div class="topbar-title">{% block topbar %}{% endblock %}</div>
+      <div class="topbar-user">
+        {% if admin_username %}<span>{{ admin_username }}</span> · <a href="/admin/logout">Log out</a>{% endif %}
+      </div>
+    </header>
+    <main class="content">
+      {% if flash %}
+      <div class="toast toast-{{ flash.type }}">{{ flash.text }}</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

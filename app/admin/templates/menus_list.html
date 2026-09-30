@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set active_nav = "menus" %}
+{% block title %}Menus — Bot Admin{% endblock %}
+{% block content %}
+<h1>Menu buttons <span class="muted">({{ total }})</span></h1>
+<div class="toolbar">
+  <a class="btn btn-primary" href="/admin/menus/new">+ New menu button</a>
+</div>
+{% if menus %}
+<div class="table-wrap"><table>
+  <thead><tr><th>ID</th><th>Button</th><th>Linked content</th><th>Required points</th><th>Parent</th><th>Status</th><th>Sort</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for m in menus %}
+    <tr>
+      <td>{{ m.id }}</td>
+      <td>{{ (m.emoji or '') ~ ' ' ~ m.title }}</td>
+      <td>{% if m.content_id %}content #{{ m.content_id }}{% else %}—{% endif %}</td>
+      <td>{% if m.required_points > 0 %}🔒 {{ m.required_points }}{% else %}free{% endif %}</td>
+      <td>{% if m.parent_id %}#{{ m.parent_id }}{% else %}top level{% endif %}</td>
+      <td>{{ '✅ active' if m.is_active else '⛔ disabled' }}</td>
+      <td>{{ m.sort_order }}</td>
+      <td class="actions">
+        <a class="btn btn-sm" href="/admin/menus/{{ m.id }}/edit">Edit</a>
+        <form method="post" action="/admin/menus/{{ m.id }}/toggle" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-sm">{{ 'Disable' if m.is_active else 'Enable' }}</button>
+        </form>
+        <form method="post" action="/admin/menus/{{ m.id }}/delete" class="inline-form confirm-delete" data-name="{{ m.title }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-sm btn-danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No menu buttons yet. Create one, attach content and enable it — the bot updates instantly.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,90 @@
+"""Admin-editable settings stored in DB with env fallbacks and a short TTL cache."""
+import time
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.database.repositories.settings import SettingsRepository
+
+_TTL_SECONDS = 30
+_cache: dict[str, tuple[str, float]] = {}
+
+KEY_BOT_NAME = "bot_name"
+KEY_WELCOME_TEXT = "welcome_text"
+KEY_WELCOME_MEDIA_FILE_ID = "welcome_media_file_id"
+KEY_HOWTO_TEXT = "howto_text"
+KEY_HOWTO_MEDIA_FILE_ID = "howto_media_file_id"
+KEY_REFERRAL_REWARD = "referral_reward_points"
+KEY_MAINTENANCE = "maintenance_mode"
+KEY_SUPPORT_INFO = "support_info"
+
+ENV_FALLBACKS = {
+    KEY_REFERRAL_REWARD: lambda: str(settings.referral_reward_points),
+    KEY_MAINTENANCE: lambda: "true" if settings.maintenance_mode else "false",
+}
+
+DEFAULTS = {
+    KEY_BOT_NAME: "Our Bot",
+    KEY_WELCOME_TEXT: "Welcome to {bot_name}!\n\nUse the buttons below to explore everything the bot offers.",
+    KEY_HOWTO_TEXT: "📖 HOW TO USE\n\nUse the menu below to explore the available features.\n\n1. Browse content in 📚 Content\n2. Earn points by inviting friends via 🎁 Refers\n3. Spend nothing — points unlock premium sections",
+    KEY_SUPPORT_INFO: "If you need help, open a support ticket and our team will reply here.",
+}
+
+
+@dataclass(frozen=True)
+class BotSettings:
+    bot_name: str
+    welcome_text: str
+    welcome_media_file_id: str | None
+    howto_text: str
+    howto_media_file_id: str | None
+    referral_reward_points: int
+    maintenance_mode: bool
+    support_info: str
+
+
+async def get_setting(session: AsyncSession, key: str, default: str = "") -> str:
+    cached = _cache.get(key)
+    if cached and time.monotonic() - cached[1] < _TTL_SECONDS:
+        return cached[0]
+    repo = SettingsRepository(session)
+    value = await repo.get(key)
+    if value is None:
+        value = ENV_FALLBACKS.get(key, lambda: "")() or DEFAULTS.get(key, default)
+    _cache[key] = (value, time.monotonic())
+    return value
+
+
+async def set_setting(session: AsyncSession, key: str, value: str) -> None:
+    await SettingsRepository(session).set(key, value)
+    _cache[key] = (value, time.monotonic())
+
+
+async def load_bot_settings(session: AsyncSession) -> BotSettings:
+    bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
+    welcome_text = await get_setting(session, KEY_WELCOME_TEXT, DEFAULTS[KEY_WELCOME_TEXT])
+    welcome_media = await get_setting(session, KEY_WELCOME_MEDIA_FILE_ID, "")
+    howto_text = await get_setting(session, KEY_HOWTO_TEXT, DEFAULTS[KEY_HOWTO_TEXT])
+    howto_media = await get_setting(session, KEY_HOWTO_MEDIA_FILE_ID, "")
+    reward_raw = await get_setting(session, KEY_REFERRAL_REWARD, "1")
+    try:
+        reward = max(0, int(reward_raw))
+    except ValueError:
+        reward = settings.referral_reward_points
+    maintenance = (await get_setting(session, KEY_MAINTENANCE, "false")).strip().lower() == "true"
+    support_info = await get_setting(session, KEY_SUPPORT_INFO, DEFAULTS[KEY_SUPPORT_INFO])
+    return BotSettings(
+        bot_name=bot_name,
+        welcome_text=welcome_text.replace("{bot_name}", bot_name),
+        welcome_media_file_id=welcome_media or None,
+        howto_text=howto_text,
+        howto_media_file_id=howto_media or None,
+        referral_reward_points=reward,
+        maintenance_mode=maintenance,
+        support_info=support_info,
+    )
+
+
+def invalidate_cache() -> None:
+    _cache.clear()

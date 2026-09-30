@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set active_nav = "users" %}
+{% block title %}Users — Bot Admin{% endblock %}
+{% block content %}
+<h1>Users <span class="muted">({{ total }})</span></h1>
+<form method="get" action="/admin/users" class="toolbar">
+  <input type="text" name="q" value="{{ query }}" placeholder="Search by ID, username or name">
+  <button type="submit" class="btn">Search</button>
+</form>
+{% if users %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Username</th><th>Points</th><th>Verified</th><th>Status</th><th>Registered</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.id }}</td>
+      <td><code>{{ u.telegram_id }}</code></td>
+      <td>{{ u.full_name }}</td>
+      <td>{{ u.display_username or '—' }}</td>
+      <td>⭐ {{ u.points }}</td>
+      <td>{{ '✅' if u.is_verified else '❌' }}</td>
+      <td>{{ '🚫 blocked' if u.is_blocked else 'active' }}</td>
+      <td>{{ u.created_at.strftime('%d %b %Y') if u.created_at }}</td>
+      <td><a class="btn btn-sm" href="/admin/users/{{ u.id }}">View</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty">No users found. Users appear here after they press Start in the bot.</div>
+{% endif %}
+{% endblock %}
