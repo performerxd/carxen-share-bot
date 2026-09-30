@@ -45,6 +45,21 @@ class Settings(BaseSettings):
     referral_reward_points: int = 1
     log_level: str = "INFO"
 
+    def model_post_init(self, __context) -> None:
+        # Accept Railway/Heroku style postgres URLs (postgres:// or postgresql://)
+        # and convert them to SQLAlchemy asyncpg format with SSL when public.
+        url = self.database_url
+        if url:
+            if url.startswith("postgres://") or url.startswith("postgresql://"):
+                url = url.replace("postgres://", "postgresql+asyncpg://", 1).replace(
+                    "postgresql://", "postgresql+asyncpg://", 1
+                )
+            if url.startswith("postgresql+asyncpg://") and "sslmode" not in url:
+                if "railway.internal" not in url and "localhost" not in url and "127.0.0.1" not in url:
+                    separator = "&" if "?" in url else "?"
+                    url = f"{url}{separator}sslmode=require"
+            self.database_url = url
+
     @property
     def admin_id_list(self) -> list[int]:
         ids: list[int] = []

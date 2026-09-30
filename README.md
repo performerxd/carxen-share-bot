@@ -161,7 +161,40 @@ Log in at `/admin` with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
 4. `docker compose up -d --build`, then run migrations inside the container.
 5. Recommended: `BOT_MODE=webhook` with `WEBHOOK_URL=https://your-domain` (see below).
 
-## 11. Webhook configuration
+## 11. Deploying to Railway
+
+The repo is Railway-ready (`railway.json` + Dockerfile build). One service runs everything:
+the bot (polling), database migrations and the admin panel on Railway's `$PORT`.
+
+1. In [Railway](https://railway.app): **New Project → Deploy from GitHub repo** → pick this repo.
+2. Add plugins in the same project: **PostgreSQL** and **Redis** (canvas → Create).
+3. In your service → **Variables**, Railway injects `DATABASE_URL` and `REDIS_URL`
+   automatically (the app converts their format, including SSL, on its own). Add:
+
+   ```
+   BOT_TOKEN=...
+   BOT_USERNAME=...
+   ADMIN_ID=...
+   PRIVATE_CHANNEL_ID=...
+   PRIVATE_CHANNEL_INVITE_LINK=...
+   PUBLIC_CHANNEL_ID=...            # optional
+   PUBLIC_CHANNEL_LINK=...          # optional
+   ADMIN_USERNAME=admin
+   ADMIN_PASSWORD=<strong password>
+   SECRET_KEY=<openssl rand -hex 32>
+   ENVIRONMENT=production
+   BOT_MODE=polling
+   ```
+
+4. Generate a public domain: **Settings → Networking → Generate Domain**. The admin panel
+   is at `https://<your-domain>/admin`; `/health` is the health check.
+5. Migrations run automatically on every deploy (`alembic upgrade head` is part of the
+   start command in `railway.json`).
+
+Webhook mode instead: after generating the domain set `BOT_MODE=webhook` and
+`WEBHOOK_URL=https://<your-domain>` — the app registers the webhook on startup.
+
+## 12. Webhook configuration
 
 Set in `.env`:
 
