@@ -5,7 +5,13 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging_config import get_logger
-from app.database.models import SenderType, SupportTicket, TicketStatus, User
+from app.database.models import (
+    SenderType,
+    SupportMessage,
+    SupportTicket,
+    TicketStatus,
+    User,
+)
 from app.database.repositories.support import SupportRepository
 
 logger = get_logger(__name__)
