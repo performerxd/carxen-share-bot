@@ -136,3 +136,20 @@ async def get_channels(session: AsyncSession) -> list[dict]:
 
 async def set_channels(session: AsyncSession, channels: list[dict]) -> None:
     await set_setting(session, KEY_REQUIRED_CHANNELS, json.dumps(channels, ensure_ascii=False))
+
+
+KEY_PREMIUM_EMOJI = "premium_emoji_json"
+
+
+async def get_premium_emoji(session: AsyncSession) -> dict[str, str]:
+    """Custom Telegram Premium emoji map: name -> emoji id."""
+    raw = (await get_setting(session, KEY_PREMIUM_EMOJI, "")).strip()
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return {str(k): str(v) for k, v in data.items() if v}
+    except (ValueError, TypeError):
+        pass
+    return {}

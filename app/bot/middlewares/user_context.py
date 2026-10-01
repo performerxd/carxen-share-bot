@@ -74,6 +74,14 @@ class UserContextMiddleware(BaseMiddleware):
 
         data["db_user"] = user
 
+        # Apply admin-configured Premium custom emoji to outgoing texts.
+        try:
+            from app.services.settings_service import get_premium_emoji
+
+            texts.configure_premium_emoji(await get_premium_emoji(session))
+        except Exception:
+            pass
+
         # Force-join enforcement AFTER verification: if a verified user left a
         # required channel, gate the whole bot behind a rejoin screen.
         if user.is_verified and tg_user.id not in settings.admin_id_list:

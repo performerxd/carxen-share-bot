@@ -18,6 +18,28 @@ GEAR = "⚙"
 BASKET = "🗂"
 CUP = "🏆"
 
+# ---------------------------------------------------------------------------
+# Telegram Premium custom emoji support.
+# The admin can configure custom-emoji IDs in the panel (Settings → Premium
+# emoji JSON). Each entry renders as an animated Premium emoji for everyone;
+# users without Premium see the fallback character instead.
+# ---------------------------------------------------------------------------
+_PREMIUM_EMOJI: dict[str, str] = {}
+
+
+def configure_premium_emoji(mapping: dict[str, str]) -> None:
+    """Set the active custom-emoji ID map (name -> emoji id)."""
+    global _PREMIUM_EMOJI
+    _PREMIUM_EMOJI = {str(k): str(v) for k, v in (mapping or {}).items() if v}
+
+
+def pe(name: str, fallback: str) -> str:
+    """Render a Premium custom emoji when configured, else the fallback."""
+    emoji_id = _PREMIUM_EMOJI.get(name)
+    if not emoji_id:
+        return fallback
+    return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
+
 ERROR_GENERIC = (
     "⚠️ <b>Something went wrong.</b>\n\n"
     "Please try again in a moment.\n\n"
@@ -41,19 +63,19 @@ def welcome_unverified(bot_name: str, channels: list[dict] | None = None) -> str
     optional = [c for c in (channels or []) if not c.get("force", True)]
     lines: list[str] = []
     for c in forced:
-        lines.append(f"  {SPARK} {c.get('name') or 'Private Channel'}")
+        lines.append(f"  {pe('spark', SPARK)} {c.get('name') or 'Private Channel'}")
     for c in optional:
-        lines.append(f"  {SPARK} {c.get('name') or 'Community'}")
+        lines.append(f"  {pe('spark', SPARK)} {c.get('name') or 'Community'}")
     channel_block = ("\n<b>Join our channels:</b>\n" + "\n".join(lines) + "\n") if lines else "\n"
     return (
         f"<i>Welcome to {bot_name}. This bot gives you premium access, "
-        f"locked content and rewards.</i> {DIAMOND}\n"
+        f"locked content and rewards.</i> {pe('diamond', DIAMOND)}\n"
         f"{DIV}\n"
-        f"▍<i>[ 🔐 ] Join the channels to unlock the bot</i> ✈️\n"
+        f"▍<i>[ 🔐 ] Join the channels to unlock the bot</i> {pe('rocket', '✈️')}\n"
         f"{DIV}\n"
         f"{channel_block}\n"
-        f"{SPARK} Join using the buttons below\n"
-        f"{SPARK} Then tap <b>✅ I've Joined — Verify</b>\n\n"
+        f"{pe('spark', SPARK)} Join using the buttons below\n"
+        f"{pe('spark', SPARK)} Then tap <b>✅ I've Joined — Verify</b>\n\n"
         f"<i>Verification takes one tap and unlocks everything.</i>"
     )
 
@@ -112,15 +134,15 @@ def self_destruct_note(seconds: int = CONTENT_TTL_SECONDS) -> str:
 
 def main_menu_text(bot_name: str, tg_user: TgUser) -> str:
     return (
-        f"<i>Welcome to {bot_name}.</i> {DIAMOND}\n"
+        f"<i>Welcome to {bot_name}.</i> {pe('diamond', DIAMOND)}\n"
         f"{DIV}\n"
-        f"▍<i>[ 👆 ] The most important buttons</i> ✈️\n"
+        f"▍<i>[ 👆 ] The most important buttons</i> {pe('rocket', '✈️')}\n"
         f"{DIV}\n"
-        f"- <b>Content</b> {BASKET}\n"
-        f"- <b>My Account</b> 🗄\n"
-        f"- <b>Refers</b> {DIAMOND}\n"
-        f"- <b>Support</b> {GEAR}\n"
-        f"- <b>How to Use</b> 📖"
+        f"- <b>Content</b> {pe('basket', BASKET)}\n"
+        f"- <b>My Account</b> {pe('card', '🗄')}\n"
+        f"- <b>Refers</b> {pe('diamond', DIAMOND)}\n"
+        f"- <b>Support</b> {pe('gear', GEAR)}\n"
+        f"- <b>How to Use</b> {pe('book', '📖')}"
     )
 
 
@@ -264,4 +286,4 @@ def broadcast_to_user_note() -> str:
 
 
 def referral_link(bot_username: str, telegram_id: int) -> str:
-    return f"https://t.me/{bot_username}?start=ref_{telegram_id}"
+    return f"https://t.me/{bot_username.lstrip('@')}?start=ref_{telegram_id}"

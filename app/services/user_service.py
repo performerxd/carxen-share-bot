@@ -38,4 +38,4 @@ async def register_or_update(session: AsyncSession, tg_user: TgUser) -> User:
 
 
 def build_referral_link(user: User, bot_username: str) -> str:
-    return f"https://t.me/{bot_username}?start=ref_{user.telegram_id}"
+    return f"https://t.me/{bot_username.lstrip('@')}?start=ref_{user.telegram_id}"
