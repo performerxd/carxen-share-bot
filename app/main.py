@@ -124,6 +124,13 @@ app.mount(
 app.include_router(api_router)
 
 
+@app.get("/", include_in_schema=False)
+async def root():
+    from fastapi.responses import RedirectResponse
+
+    return RedirectResponse("/admin", status_code=307)
+
+
 @app.get("/health", include_in_schema=False)
 async def health():
     return {"status": "ok", "mode": settings.bot_mode}
