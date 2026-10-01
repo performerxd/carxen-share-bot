@@ -27,7 +27,9 @@ class SensitiveDataFilter(logging.Filter):
 def setup_logging() -> None:
     level = getattr(logging, settings.log_level.upper(), logging.INFO)
 
-    handler = logging.StreamHandler(sys.stdout)
+    # Railway's log collector captures stderr (uvicorn/alembic) reliably;
+    # stdout lines were being dropped, hiding bot startup errors.
+    handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(
         logging.Formatter(
             fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
