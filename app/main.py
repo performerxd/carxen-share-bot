@@ -36,6 +36,8 @@ class BotRuntime:
         self.bot = None
         self.dp = None
         self.polling_task: asyncio.Task | None = None
+        self.last_update_at: float | None = None
+        self.poll_error: str | None = None
 
     async def start_polling(self) -> None:
         from app.bot.loader import create_bot, create_dispatcher, set_bot_commands
@@ -46,7 +48,42 @@ class BotRuntime:
         logger.info("Bot authorized as @%s (polling mode)", me.username)
         await self.bot.delete_webhook(drop_pending_updates=False)
         await set_bot_commands(self.bot)
+        self._register_observers()
         self.polling_task = asyncio.create_task(self.dp.start_polling(self.bot))
+        self.polling_task.add_done_callback(self._on_polling_done)
+        logger.info("Polling task started")
+
+    def _register_observers(self) -> None:
+        """Log every incoming update and every handler error."""
+        import time as _time
+
+        dp = self.dp
+
+        @dp.update.outer_middleware
+        async def _touch(handler, event, data):
+            self.last_update_at = _time.time()
+            logger.info("update_received id=%s", getattr(event, "update_id", "?"))
+            return await handler(event, data)
+
+        @dp.errors
+        async def _catch(event, exc_info=None):  # type: ignore[no-untyped-def]
+            import traceback
+
+            exc = exc_info[1] if exc_info else None
+            logger.error("update_failed: %s", "".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__) if exc else "?"
+            ))
+            return True
+
+    def _on_polling_done(self, task: asyncio.Task) -> None:
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is not None:
+            self.poll_error = f"{type(exc).__name__}: {exc}"
+            logger.error("polling_task_died: %s", self.poll_error)
+        else:
+            logger.info("polling_task_exited")
 
     async def start_webhook(self) -> None:
         from app.bot.loader import create_bot, create_dispatcher, set_bot_commands
@@ -136,6 +173,24 @@ async def root():
 @app.get("/health", include_in_schema=False)
 async def health():
     return {"status": "ok", "mode": settings.bot_mode}
+
+
+@app.get("/botinfo", include_in_schema=False)
+async def botinfo():
+    """Diagnostics: is polling alive, when was the last update, last error."""
+    import time
+
+    task_alive = runtime.polling_task is not None and not runtime.polling_task.done()
+    return {
+        "mode": settings.bot_mode,
+        "bot_initialized": runtime.bot is not None,
+        "dispatcher_initialized": runtime.dp is not None,
+        "polling_task_alive": task_alive,
+        "last_update_seconds_ago": (
+            round(time.time() - runtime.last_update_at) if runtime.last_update_at else None
+        ),
+        "poll_error": runtime.poll_error,
+    }
 
 
 @app.post("/webhook/{secret}", include_in_schema=False)
