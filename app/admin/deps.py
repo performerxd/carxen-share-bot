@@ -22,6 +22,9 @@ def render(template_name: str, request: Request, session: dict, **extra):
 
 
 def redirect_with_flash(url: str, message: str, message_type: str = "success") -> RedirectResponse:
+    # All admin sections live under /admin — normalize bare section paths.
+    if not url.startswith("/admin"):
+        url = f"/admin{url}"
     sep = "&" if "?" in url else "?"
     response = RedirectResponse(f"{url}{sep}flash={quote(message)}&flash_type={message_type}", status_code=303)
     return response
