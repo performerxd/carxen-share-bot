@@ -183,6 +183,7 @@ async def botinfo():
     task_alive = runtime.polling_task is not None and not runtime.polling_task.done()
     return {
         "mode": settings.bot_mode,
+        "bot_token_configured": bool(settings.bot_token),
         "bot_initialized": runtime.bot is not None,
         "dispatcher_initialized": runtime.dp is not None,
         "polling_task_alive": task_alive,
