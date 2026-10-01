@@ -1,31 +1,45 @@
-"""Central place for user-facing message templates."""
+"""Central place for user-facing message templates.
+
+Design language: bold headers with dividers, generous spacing, consistent
+emoji, and a premium feel across every screen of the bot.
+"""
 from aiogram.types import User as TgUser
 
 from app.core.config import settings
 
+DIV = "━━━━━━━━━━━━━━━━━━"
+
 ERROR_GENERIC = (
-    "⚠️ Something went wrong.\n\nPlease try again.\n\n"
-    "If the problem continues, contact support."
+    "⚠️ <b>Something went wrong.</b>\n\n"
+    "Please try again in a moment.\n\n"
+    "If the problem continues, contact support via 🆘 <b>Support</b>."
 )
 MAINTENANCE = (
-    "🛠 <b>Maintenance</b>\n\n"
-    "The bot is currently undergoing maintenance and will be back shortly.\n\n"
-    "Thank you for your patience."
+    f"🛠 <b>MAINTENANCE</b>\n{DIV}\n\n"
+    "The bot is currently undergoing scheduled maintenance "
+    "and will be back online shortly.\n\n"
+    "Thank you for your patience. 💙"
 )
-BLOCKED = "🚫 Your access to this bot has been restricted. Contact support if you believe this is a mistake."
+BLOCKED = (
+    "🚫 <b>Access Restricted</b>\n\n"
+    "Your access to this bot has been limited.\n"
+    "If you believe this is a mistake, contact support."
+)
 
 
 def welcome_unverified(bot_name: str) -> str:
     return (
-        f"👋 <b>Welcome to {bot_name}!</b>\n\n"
+        f"👋 <b>Welcome to {bot_name}!</b>\n"
+        f"{DIV}\n\n"
         "To continue, please join our private channel and verify your membership.\n\n"
-        "After verification, all available features will be unlocked."
+        "🔓 <i>After verification, all features will be unlocked.</i>"
     )
 
 
 def channel_check_failed() -> str:
     return (
-        "⚠️ We could not verify your membership right now.\n\n"
+        "⚠️ <b>Verification Unavailable</b>\n\n"
+        "We could not check your membership right now.\n\n"
         "Please make sure you have joined the private channel using the button below, "
         "then try again in a moment."
     )
@@ -33,38 +47,53 @@ def channel_check_failed() -> str:
 
 def not_member() -> str:
     return (
-        "❌ You have not joined the private channel yet.\n\n"
-        "Please join using the button below, then press <b>Verify</b> again."
+        "❌ <b>Not Verified Yet</b>\n\n"
+        "You have not joined the private channel.\n\n"
+        "1️⃣ Tap <b>Join Private Channel</b>\n"
+        "2️⃣ Press <b>I've Joined — Verify</b>"
     )
 
 
 def verification_success(bot_name: str) -> str:
     return (
-        "✅ <b>Verification completed successfully!</b>\n\n"
-        f"Welcome to the community, and enjoy {bot_name}.\n"
-        "You can now access all available content and start earning points through referrals."
+        f"✅ <b>VERIFICATION COMPLETE</b>\n{DIV}\n\n"
+        f"Welcome to the community — enjoy {bot_name}! 🎉\n\n"
+        "You now have full access:\n"
+        "📚 Browse all content\n"
+        "⭐ Earn points through referrals\n"
+        "🆘 Reach support anytime"
     )
 
 
 def main_menu_text(bot_name: str, tg_user: TgUser) -> str:
     return (
-        f"🏠 <b>Main Menu</b> — {bot_name}\n\n"
-        f"Hello, {tg_user.first_name or 'there'}! 👋\n\n"
-        "Choose an option below:\n"
-        "📖 <b>How to Use</b> — learn how the bot works\n"
-        "👤 <b>My Profile</b> — your account and points\n"
-        "🆘 <b>Support</b> — contact our team\n"
-        "🎁 <b>Refers</b> — invite friends and earn points\n"
-        "📚 <b>Content</b> — browse available content"
+        f"🏠 <b>{bot_name.upper()}</b>\n{DIV}\n\n"
+        f"Hey <b>{tg_user.first_name or 'there'}</b>! 👋\n\n"
+        "Here's what you can do:\n\n"
+        "📖 <b>How to Use</b> — quick start guide\n"
+        "👤 <b>My Profile</b> — account &amp; stats\n"
+        "🆘 <b>Support</b> — we're here to help\n"
+        "🎁 <b>Refers</b> — invite &amp; earn points\n"
+        "📚 <b>Content</b> — explore everything"
     )
 
 
 def how_to_use_text() -> str:
-    return "📖 HOW TO USE\n\nWatch the guide below to understand how the bot works.\n\nAfter watching, use the menu to explore the available features."
+    return (
+        "📖 <b>HOW TO USE</b>\n"
+        f"{DIV}\n\n"
+        "Watch the guide below to understand how everything works.\n\n"
+        "<i>After watching, use the menu to explore all available features.</i>"
+    )
 
 
 def content_menu_title() -> str:
-    return "📚 <b>CONTENT MENU</b>\n\nChoose a section below. 🔒 marks content that requires points."
+    return (
+        "📚 <b>CONTENT MENU</b>\n"
+        f"{DIV}\n\n"
+        "Choose a section below.\n"
+        "🔒 <i>marks content that requires points.</i>"
+    )
 
 
 def profile_text(
@@ -78,14 +107,17 @@ def profile_text(
     registered_at: str,
 ) -> str:
     return (
-        "👤 <b>MY PROFILE</b>\n\n"
-        f"Name: <b>{name}</b>\n"
-        f"Username: {username or '—'}\n"
-        f"Telegram ID: <code>{telegram_id}</code>\n\n"
+        "👤 <b>MY PROFILE</b>\n"
+        f"{DIV}\n\n"
+        f"📛 Name: <b>{name}</b>\n"
+        f"🔗 Username: {username or '—'}\n"
+        f"🆔 Telegram ID: <code>{telegram_id}</code>\n"
+        f"{DIV}\n"
+        f"⭐ Points: <b>{points}</b>\n"
         f"🎁 Successful Referrals: <b>{referral_count}</b>\n"
-        f"⭐ Total Points: <b>{points}</b>\n\n"
         f"✅ Verification: {'Completed' if verified else 'Not completed'}\n"
-        f"📅 Registered: {registered_at}\n\n"
+        f"📅 Registered: {registered_at}\n"
+        f"{DIV}\n"
         "🔗 <b>Your Referral Link:</b>\n"
         f"{referral_link}"
     )
@@ -98,18 +130,19 @@ def referral_text(
     referral_link: str,
 ) -> str:
     return (
-        "🎁 <b>REFERRAL SYSTEM</b>\n\n"
-        "Invite your friends using your personal referral link.\n\n"
-        f"⭐ {reward} successful referral{'s' if reward != 1 else ''} = "
-        f"{reward} point{'s' if reward != 1 else ''}\n\n"
+        "🎁 <b>REFERRAL SYSTEM</b>\n"
+        f"{DIV}\n\n"
+        f"⭐ <b>{reward} successful referral = {reward} point{'s' if reward != 1 else ''}</b>\n\n"
         "<b>How it works:</b>\n"
-        "1. Copy your referral link.\n"
-        "2. Send it to your friends.\n"
-        "3. Your friend starts the bot.\n"
-        "4. Your friend completes the required verification.\n"
-        "5. You receive the points.\n\n"
-        f"Your referrals: <b>{referral_count}</b>\n"
-        f"Your points: <b>{points}</b>\n\n"
+        "1️⃣ Copy your referral link\n"
+        "2️⃣ Share it with friends\n"
+        "3️⃣ They start the bot\n"
+        "4️⃣ They complete verification\n"
+        "5️⃣ You get the points 🎉\n"
+        f"{DIV}\n"
+        f"👥 Your referrals: <b>{referral_count}</b>\n"
+        f"⭐ Your points: <b>{points}</b>\n"
+        f"{DIV}\n"
         "🔗 <b>Your Referral Link:</b>\n"
         f"{referral_link}"
     )
@@ -117,33 +150,36 @@ def referral_text(
 
 def support_intro() -> str:
     return (
-        "🆘 <b>SUPPORT</b>\n\n"
+        "🆘 <b>SUPPORT</b>\n"
+        f"{DIV}\n\n"
         "Please type your message below.\n\n"
         "Describe your issue or question clearly and our support team will review it.\n\n"
-        "You can send text, photos, videos or documents."
+        "📎 <i>You can send text, photos, videos or documents.</i>\n\n"
+        "❌ Send /cancel to exit support mode."
     )
 
 
 def support_received(ticket_id: int) -> str:
     return (
-        "✅ <b>Support request received.</b>\n\n"
-        f"Your ticket number is <b>#{ticket_id}</b>.\n\n"
-        "Our support team will review your message."
+        "✅ <b>REQUEST RECEIVED</b>\n"
+        f"{DIV}\n\n"
+        f"🎫 Your ticket number is <b>#{ticket_id}</b>.\n\n"
+        "Our support team will review your message and get back to you soon. 💬"
     )
 
 
 def support_too_many_open(limit: int) -> str:
     return (
-        "⚠️ You already have "
-        f"<b>{limit}</b> open tickets.\n\n"
+        "⚠️ <b>Ticket Limit Reached</b>\n\n"
+        f"You already have <b>{limit}</b> open tickets.\n\n"
         "Please wait until an existing ticket is resolved before opening a new one."
     )
 
 
 def support_cooldown(seconds: int) -> str:
     return (
-        "⏳ You just sent a support request.\n\n"
-        f"Please wait {seconds} seconds before sending another one."
+        "⏳ <b>Slow down a little</b>\n\n"
+        f"Please wait <b>{seconds} seconds</b> before sending another support request."
     )
 
 
@@ -151,32 +187,34 @@ def admin_ticket_notification(
     ticket_id: int, name: str, username: str | None, telegram_id: int, message: str, created: str
 ) -> str:
     return (
-        "🆘 <b>NEW SUPPORT TICKET</b>\n\n"
-        f"Ticket: <b>#{ticket_id}</b>\n\n"
+        "🆘 <b>NEW SUPPORT TICKET</b>\n"
+        f"{DIV}\n\n"
+        f"🎫 Ticket: <b>#{ticket_id}</b>\n\n"
         "<b>User:</b>\n"
-        f"{name}\n"
-        f"{username or ''}\n"
-        f"ID: <code>{telegram_id}</code>\n\n"
+        f"👤 {name}\n"
+        f"🔗 {username or '—'}\n"
+        f"🆔 <code>{telegram_id}</code>\n\n"
         "<b>Message:</b>\n"
-        f"{message}\n\n"
-        f"Created:\n{created}"
+        f"{message}\n"
+        f"{DIV}\n"
+        f"🕐 {created}"
     )
 
 
 def locked_content(required: int, current: int, remaining: int) -> str:
     return (
-        "🔒 <b>CONTENT LOCKED</b>\n\n"
+        "🔒 <b>CONTENT LOCKED</b>\n"
+        f"{DIV}\n\n"
         f"This content requires:\n⭐ <b>{required}</b> point{'s' if required != 1 else ''}\n\n"
-        "Your current balance:\n"
-        f"⭐ <b>{current}</b> point{'s' if current != 1 else ''}\n\n"
-        "You need:\n"
-        f"⭐ <b>{remaining}</b> more point{'s' if remaining != 1 else ''}\n\n"
-        "Invite more people to earn additional points."
+        f"Your balance: ⭐ <b>{current}</b>\n"
+        f"You need: ⭐ <b>{remaining}</b> more\n"
+        f"{DIV}\n"
+        "💡 <i>Invite friends with your referral link to earn points instantly.</i>"
     )
 
 
 def broadcast_to_user_note() -> str:
-    return "📢 <b>Announcement</b>\n\n"
+    return "📢 <b>ANNOUNCEMENT</b>\n\n"
 
 
 def referral_link(bot_username: str, telegram_id: int) -> str:

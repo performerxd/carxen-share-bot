@@ -156,6 +156,44 @@ async def cmd_removepoints(message: Message, command: CommandObject, session) ->
     await _adjust(message, command, session, sign=-1)
 
 
+# ---------------- File ID extractor (admin convenience) ----------------
+
+_MEDIA_KINDS = [
+    ("video", "VIDEO"),
+    ("animation", "ANIMATION (GIF)"),
+    ("photo", "PHOTO"),
+    ("document", "DOCUMENT"),
+    ("audio", "AUDIO"),
+    ("voice", "VOICE"),
+    ("video_note", "VIDEO NOTE"),
+    ("sticker", "STICKER"),
+]
+
+
+@router.message(
+    F.video | F.animation | F.photo | F.document | F.audio | F.voice | F.video_note | F.sticker
+)
+async def media_file_id(message: Message) -> None:
+    """Reply with the Telegram file_id of any media an admin sends."""
+    for attr, label in _MEDIA_KINDS:
+        media = getattr(message, attr, None)
+        if media:
+            if attr == "photo":
+                file_id = media[-1].file_id
+            elif attr == "sticker":
+                file_id = media.file_id
+            else:
+                file_id = media.file_id
+            await message.answer(
+                "🆔 <b>FILE ID</b>\n\n"
+                f"Type: <b>{label}</b>\n\n"
+                f"<code>{file_id}</code>\n\n"
+                "📋 Copy this ID and paste it into the "
+                "<b>Telegram File ID</b> field when creating content in the admin panel.",
+            )
+            return
+
+
 # ---------------- Broadcast via bot ----------------
 
 @router.message(Command("broadcast"))

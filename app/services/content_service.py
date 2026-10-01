@@ -64,8 +64,10 @@ async def get_content_for_menu_item(
 async def deliver_content(bot: Bot, chat_id: int, content: Content) -> Message | None:
     """Send content in the right Telegram format. Returns the sent message or None."""
     text = content.caption or content.text_content
+    # Normalize content type so admin-entered values like "Video" or "VIDEO" work.
+    ctype = (content.content_type or "text").strip().lower()
     try:
-        if content.content_type == "text":
+        if ctype == "text":
             return await bot.send_message(chat_id, content.text_content or "")
         if not content.telegram_file_id:
             logger.warning("content_missing_file_id content_id=%s", content.id)
@@ -73,28 +75,31 @@ async def deliver_content(bot: Bot, chat_id: int, content: Content) -> Message |
                 chat_id, content.text_content or content.caption or "⚠️ Content is not available yet."
             )
         kwargs = {"caption": text} if text else {}
-        if content.content_type == "photo":
+        if ctype == "photo":
             return await bot.send_photo(chat_id, content.telegram_file_id, **kwargs)
-        if content.content_type == "video":
+        if ctype == "video":
             return await bot.send_video(chat_id, content.telegram_file_id, **kwargs)
-        if content.content_type == "animation":
+        if ctype == "animation":
             return await bot.send_animation(chat_id, content.telegram_file_id, **kwargs)
-        if content.content_type == "document":
+        if ctype == "document":
             return await bot.send_document(chat_id, content.telegram_file_id, **kwargs)
-        if content.content_type == "audio":
+        if ctype == "audio":
             return await bot.send_audio(chat_id, content.telegram_file_id, **kwargs)
         logger.error("unknown_content_type content_id=%s type=%s", content.id, content.content_type)
     except Exception as exc:
         logger.error(
-            "content_delivery_failed content_id=%s type=%s error=%s",
+            "content_delivery_failed content_id=%s type=%s error=%s detail=%s",
             content.id,
             content.content_type,
             type(exc).__name__,
+            str(exc)[:200],
         )
         try:
             await bot.send_message(
                 chat_id,
-                "⚠️ Something went wrong while loading this content.\n\nIf the problem continues, contact support.",
+                "⚠️ <b>This content could not be delivered.</b>\n\n"
+                "The stored media reference appears to be invalid or outdated.\n"
+                "Our team has been notified — please try again later.",
             )
         except Exception:
             logger.exception("fallback_message_failed content_id=%s", content.id)
