@@ -3,8 +3,8 @@ from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery
 
 from app.bot import texts
-from app.bot.keyboards.inline import CB_VERIFY, channel_join_keyboard, main_menu_inline
-from app.bot.keyboards.reply import main_reply_keyboard
+from app.bot.handlers.start import send_main_menu
+from app.bot.keyboards.inline import CB_VERIFY, channel_join_keyboard
 from app.core.logging_config import get_logger
 from app.services.settings_service import KEY_BOT_NAME, get_setting
 from app.services.verification_service import verify_user
@@ -24,12 +24,7 @@ async def cb_verify(callback: CallbackQuery, session, db_user, bot: Bot) -> None
                 await callback.message.edit_text(texts.verification_success(bot_name))
             except Exception:
                 pass
-        await callback.message.answer(
-            texts.main_menu_text(bot_name, callback.from_user),
-            reply_markup=main_menu_inline(),
-            disable_web_page_preview=True,
-        )
-        await callback.message.answer("👇 Quick navigation:", reply_markup=main_reply_keyboard())
+        await send_main_menu(bot, callback.from_user.id, session, callback.from_user)
         await callback.answer()
         return
 

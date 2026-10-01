@@ -27,6 +27,25 @@ logger = get_logger(__name__)
 router = Router(name="start")
 
 
+async def send_main_menu(bot, chat_id: int, session, tg_user) -> None:
+    """Verified-entry screen: welcome media (if configured) + main menu."""
+    bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
+    welcome_media = await get_setting(session, KEY_WELCOME_MEDIA_FILE_ID, "")
+    caption = texts.main_menu_text(bot_name, tg_user)
+    if welcome_media:
+        sent = await send_media(
+            bot, chat_id, welcome_media, caption=caption,
+            reply_markup=main_menu_inline(),
+        )
+        if sent is not None:
+            await bot.send_message(chat_id, "👇 Quick navigation:", reply_markup=main_reply_keyboard())
+            return
+    await bot.send_message(
+        chat_id, caption, reply_markup=main_menu_inline(), disable_web_page_preview=True,
+    )
+    await bot.send_message(chat_id, "👇 Quick navigation:", reply_markup=main_reply_keyboard())
+
+
 @router.message(CommandStart())
 async def cmd_start(
     message: Message, command: CommandObject, session, db_user, state: FSMContext
@@ -61,19 +80,4 @@ async def cmd_start(
         return
 
     # Verified: welcome media (if configured) + main menu.
-    welcome_media = await get_setting(session, KEY_WELCOME_MEDIA_FILE_ID, "")
-    caption = texts.main_menu_text(bot_name, message.from_user)
-    if welcome_media:
-        sent = await send_media(
-            message.bot, message.chat.id, welcome_media, caption=caption,
-            reply_markup=main_menu_inline(),
-        )
-        if sent is not None:
-            await message.answer("👇 Quick navigation:", reply_markup=main_reply_keyboard())
-            return
-    await message.answer(
-        caption,
-        reply_markup=main_menu_inline(),
-        disable_web_page_preview=True,
-    )
-    await message.answer("👇 Quick navigation:", reply_markup=main_reply_keyboard())
+    await send_main_menu(message.bot, message.chat.id, session, message.from_user)

@@ -1,9 +1,15 @@
-"""Inline keyboards. Menu/content keyboards are generated dynamically from the database."""
+"""Inline keyboards. Menu/content keyboards are generated dynamically from the database.
+
+Bot API 9.4: buttons support `style` (primary=blue, success=green, danger=red)
+and `icon_custom_emoji_id` (animated Premium emoji icon, shown when the bot
+owner has Telegram Premium or a purchased username).
+"""
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.core.config import settings
 from app.database.models import MenuItem, User
 
+from app.bot import texts
 from app.bot.keyboards.reply import BTN_MAIN_MENU
 
 CB_VERIFY = "verify"
@@ -18,6 +24,17 @@ CB_MENU_ITEM = "menu:"
 CB_BACK_CONTENT = "back_content"
 
 
+def _btn(text: str, *, style: str | None = None, icon: str | None = None, **kwargs) -> InlineKeyboardButton:
+    """Button with Bot API 9.4 styling; icon = premium-emoji map key."""
+    icon_id = texts.icon(icon) if icon else None
+    return InlineKeyboardButton(
+        text=text,
+        style=style,
+        icon_custom_emoji_id=icon_id,
+        **kwargs,
+    )
+
+
 def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardMarkup:
     """Join buttons for every channel that has an invite link, then Verify."""
     rows: list[list[InlineKeyboardButton]] = []
@@ -29,7 +46,7 @@ def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardM
         rows.append(
             [InlineKeyboardButton(text="🔐 Join Private Channel", url=settings.private_channel_invite_link)]
         )
-    rows.append([InlineKeyboardButton(text="✅ I've Joined — Verify", callback_data=CB_VERIFY)])
+    rows.append([_btn("✅ I've Joined — Verify", style="success", callback_data=CB_VERIFY)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -37,14 +54,14 @@ def main_menu_inline() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="🗂 Content", callback_data=CB_CONTENT_MENU),
-                InlineKeyboardButton(text="🗄 My Account", callback_data=CB_PROFILE),
+                _btn("Content", style="primary", icon="basket", callback_data=CB_CONTENT_MENU),
+                _btn("My Account", style="primary", icon="card", callback_data=CB_PROFILE),
             ],
             [
-                InlineKeyboardButton(text="🎁 Refers 💎", callback_data=CB_REFERS),
-                InlineKeyboardButton(text="⚙ Support", callback_data=CB_SUPPORT_START),
+                _btn("Refers", style="success", icon="gift", callback_data=CB_REFERS),
+                _btn("Support", style="success", icon="gear", callback_data=CB_SUPPORT_START),
             ],
-            [InlineKeyboardButton(text="📖 How to Use", callback_data=CB_HOWTO)],
+            [_btn("How to Use", style="danger", icon="book", callback_data=CB_HOWTO)],
         ]
     )
 
@@ -59,16 +76,16 @@ def content_menu_keyboard(items: list[MenuItem], user: User) -> InlineKeyboardMa
         if locked and "🔒" not in label:
             label = f"🔒 {label}"
         rows.append([InlineKeyboardButton(text=label, callback_data=f"{CB_MENU_ITEM}{item.id}")])
-    rows.append([InlineKeyboardButton(text="⬅️ Main Menu", callback_data=CB_MAIN_MENU)])
+    rows.append([_btn("⬅️ Main Menu", style="primary", callback_data=CB_MAIN_MENU)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def locked_content_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🎁 My Referral Link", callback_data=CB_REFERS)],
-            [InlineKeyboardButton(text="👤 My Profile", callback_data=CB_PROFILE)],
-            [InlineKeyboardButton(text="⬅️ Back", callback_data=CB_CONTENT_MENU)],
+            [_btn("🎁 My Referral Link", style="success", callback_data=CB_REFERS)],
+            [_btn("👤 My Profile", style="primary", callback_data=CB_PROFILE)],
+            [_btn("⬅️ Back", style="danger", callback_data=CB_CONTENT_MENU)],
         ]
     )
 
@@ -77,8 +94,8 @@ def after_content_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="📚 Content Menu", callback_data=CB_BACK_CONTENT),
-                InlineKeyboardButton(text=BTN_MAIN_MENU, callback_data=CB_MAIN_MENU),
+                _btn("📚 Content Menu", style="primary", callback_data=CB_BACK_CONTENT),
+                _btn(BTN_MAIN_MENU, style="primary", callback_data=CB_MAIN_MENU),
             ]
         ]
     )
@@ -87,8 +104,8 @@ def after_content_keyboard() -> InlineKeyboardMarkup:
 def profile_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🎁 Refer Friends", callback_data=CB_REFERS)],
-            [InlineKeyboardButton(text="⬅️ Back", callback_data=CB_MAIN_MENU)],
+            [_btn("🎁 Refer Friends", style="success", callback_data=CB_REFERS)],
+            [_btn("⬅️ Back", style="danger", callback_data=CB_MAIN_MENU)],
         ]
     )
 
@@ -97,23 +114,24 @@ def referral_keyboard(referral_link: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(
-                    text="📤 Share Link",
+                _btn(
+                    "📤 Share Link",
+                    style="success",
                     url=f"https://t.me/share/url?url={referral_link}&text=Join me!",
                 )
             ],
-            [InlineKeyboardButton(text="⬅️ Back", callback_data=CB_MAIN_MENU)],
+            [_btn("⬅️ Back", style="danger", callback_data=CB_MAIN_MENU)],
         ]
     )
 
 
 def support_cancel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="❌ Cancel", callback_data=CB_SUPPORT_CANCEL)]]
+        inline_keyboard=[[_btn("❌ Cancel", style="danger", callback_data=CB_SUPPORT_CANCEL)]]
     )
 
 
 def back_to_main_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="⬅️ Main Menu", callback_data=CB_MAIN_MENU)]]
+        inline_keyboard=[[_btn("⬅️ Main Menu", style="primary", callback_data=CB_MAIN_MENU)]]
     )

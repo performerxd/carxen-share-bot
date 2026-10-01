@@ -40,6 +40,12 @@ def pe(name: str, fallback: str) -> str:
         return fallback
     return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
 
+
+def icon(name: str) -> str | None:
+    """Custom-emoji ID for a button icon (Bot API 9.4 icon_custom_emoji_id)."""
+    return _PREMIUM_EMOJI.get(name) or None
+
+
 ERROR_GENERIC = (
     "⚠️ <b>Something went wrong.</b>\n\n"
     "Please try again in a moment.\n\n"

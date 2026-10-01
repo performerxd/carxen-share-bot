@@ -17,7 +17,7 @@ EDITABLE_SETTINGS = [
     ("howto_media_file_id", "How to Use media — Telegram file ID (video recommended)", "text"),
     ("referral_reward_points", "Referral reward (points per successful referral)", "number"),
     ("support_info", "Support information text", "textarea"),
-    ("premium_emoji_json", "Premium custom emoji JSON — map names to emoji IDs, e.g. {\"diamond\":\"5368324170671202286\",\"spark\":\"…\",\"rocket\":\"…\",\"basket\":\"…\",\"card\":\"…\",\"gear\":\"…\",\"book\":\"…\"} — get an ID by forwarding a Premium emoji message to @idstickerbot", "textarea"),
+    ("premium_emoji_json", "Premium custom emoji JSON — map names to emoji IDs, e.g. {\"diamond\":\"5368324170671202286\",\"spark\":\"…\",\"rocket\":\"…\",\"basket\":\"…\",\"card\":\"…\",\"gear\":\"…\",\"book\":\"…\",\"gift\":\"…\"} — get an ID by forwarding a Premium emoji message to @idstickerbot. These also become animated icons on the colored buttons (requires the bot owner to have Telegram Premium)", "textarea"),
 ]
 
 

@@ -105,6 +105,12 @@ class UserContextMiddleware(BaseMiddleware):
                         except Exception:
                             pass
                     return None
+                from app.bot.media import send_media
+                from app.services.settings_service import KEY_JOIN_MEDIA_FILE_ID, get_setting
+
+                join_media = await get_setting(session, KEY_JOIN_MEDIA_FILE_ID, "")
+                if join_media and await send_media(event.bot, event.chat.id, join_media, caption=text, reply_markup=keyboard):
+                    return None
                 await event.answer(text, reply_markup=keyboard, disable_web_page_preview=True)
                 return None
 

@@ -14,9 +14,15 @@ ALL_BUTTONS = {BTN_CONTENT, BTN_PROFILE, BTN_REFERS, BTN_SUPPORT, BTN_HOWTO, BTN
 def main_reply_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text=BTN_CONTENT)],
-            [KeyboardButton(text=BTN_REFERS), KeyboardButton(text=BTN_SUPPORT)],
-            [KeyboardButton(text=BTN_HOWTO), KeyboardButton(text=BTN_PROFILE)],
+            [KeyboardButton(text=BTN_CONTENT, style="primary")],
+            [
+                KeyboardButton(text=BTN_REFERS, style="success"),
+                KeyboardButton(text=BTN_SUPPORT, style="success"),
+            ],
+            [
+                KeyboardButton(text=BTN_HOWTO, style="danger"),
+                KeyboardButton(text=BTN_PROFILE, style="primary"),
+            ],
             [KeyboardButton(text=BTN_MAIN_MENU)],
         ],
         resize_keyboard=True,
