@@ -27,12 +27,22 @@ BLOCKED = (
 )
 
 
-def welcome_unverified(bot_name: str) -> str:
+def welcome_unverified(bot_name: str, channels: list[dict] | None = None) -> str:
+    forced = [c for c in (channels or []) if c.get("force", True)]
+    ch_names = "\n".join(
+        f"  🔐 {c.get('name') or 'Private Channel'}" for c in forced
+    )
+    channel_block = f"\n<b>Required channels:</b>\n{ch_names}\n" if ch_names else "\n"
     return (
         f"👋 <b>Welcome to {bot_name}!</b>\n"
         f"{DIV}\n\n"
-        "To continue, please join our private channel and verify your membership.\n\n"
-        "🔓 <i>After verification, all features will be unlocked.</i>"
+        "To unlock everything, please join our required channel(s) "
+        "and verify your membership.\n"
+        f"{channel_block}\n"
+        f"{DIV}\n"
+        "1️⃣ Join using the buttons below\n"
+        "2️⃣ Tap <b>✅ I've Joined — Verify</b>\n\n"
+        "🔓 <i>Verification unlocks all features instantly.</i>"
     )
 
 

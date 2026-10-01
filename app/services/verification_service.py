@@ -4,11 +4,11 @@ import enum
 from aiogram import Bot
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.logging_config import get_logger
 from app.database.models import User
 from app.database.repositories.users import UserRepository
 from app.services.referral_service import ReferralActivation, activate_pending_referral
+from app.services.settings_service import get_channels
 
 logger = get_logger(__name__)
 
@@ -33,45 +33,49 @@ class VerificationOutcome:
         return self.status == MembershipStatus.MEMBER
 
 
-async def check_membership(bot: Bot, telegram_id: int) -> VerificationOutcome:
-    """Ask Telegram whether the user is a member of the mandatory private channel."""
-    if not settings.private_channel_id:
-        return VerificationOutcome(
-            MembershipStatus.CANNOT_CHECK,
-            "PRIVATE_CHANNEL_ID is not configured",
-        )
-    try:
-        member = await bot.get_chat_member(chat_id=settings.private_channel_id, user_id=telegram_id)
-    except Exception as exc:
-        logger.warning(
-            "membership_check_failed user_tg=%s channel=%s error=%s",
-            telegram_id,
-            settings.private_channel_id,
-            type(exc).__name__,
-        )
-        return VerificationOutcome(MembershipStatus.CANNOT_CHECK, type(exc).__name__)
-    status = getattr(member, "status", "")
-    if status in _MEMBER_STATUSES:
-        return VerificationOutcome(MembershipStatus.MEMBER)
-    return VerificationOutcome(MembershipStatus.NOT_MEMBER, str(status))
+async def get_missing_channels(
+    bot: Bot, telegram_id: int, channels: list[dict]
+) -> tuple[list[dict], list[str]]:
+    """Check every forced channel; return (missing, broken) channel names."""
+    missing: list[dict] = []
+    broken: list[str] = []
+    for ch in channels:
+        if not ch.get("force", True) or not ch.get("id"):
+            continue
+        try:
+            member = await bot.get_chat_member(chat_id=ch["id"], user_id=telegram_id)
+            status = getattr(member, "status", "")
+            if status not in _MEMBER_STATUSES:
+                missing.append(ch)
+        except Exception as exc:
+            logger.warning(
+                "membership_check_failed user_tg=%s channel=%s error=%s",
+                telegram_id,
+                ch["id"],
+                type(exc).__name__,
+            )
+            broken.append(ch.get("name") or str(ch["id"]))
+            missing.append(ch)
+    return missing, broken
 
 
 async def verify_user(
     session: AsyncSession, bot: Bot, user: User
-) -> tuple[bool, VerificationOutcome, bool]:
-    """Verify the user; on success mark verified and activate any pending referral.
+) -> tuple[bool, list[dict], bool]:
+    """Verify the user against all forced channels; on success mark verified.
 
-    Returns (verified, outcome, referral_activated).
+    Returns (verified, missing_channels, referral_activated).
     """
-    outcome = await check_membership(bot, user.telegram_id)
-    if not outcome.is_member:
+    channels = await get_channels(session)
+    missing, broken = await get_missing_channels(bot, user.telegram_id, channels)
+    if missing:
         logger.info(
-            "verification_denied user_tg=%s status=%s detail=%s",
+            "verification_denied user_tg=%s missing=%s broken=%s",
             user.telegram_id,
-            outcome.status.value,
-            outcome.detail,
+            [c.get("id") for c in missing],
+            broken,
         )
-        return False, outcome, False
+        return False, missing, False
 
     users = UserRepository(session)
     await users.set_verified(user)
@@ -81,4 +85,4 @@ async def verify_user(
         user.telegram_id,
         activation.value,
     )
-    return True, outcome, activation == ReferralActivation.ACTIVATED
+    return True, [], activation == ReferralActivation.ACTIVATED

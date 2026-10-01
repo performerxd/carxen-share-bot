@@ -14,7 +14,7 @@ from app.services.referral_service import (
     parse_start_param,
     register_pending_referral,
 )
-from app.services.settings_service import KEY_BOT_NAME, get_setting
+from app.services.settings_service import KEY_BOT_NAME, get_channels, get_setting
 
 logger = get_logger(__name__)
 router = Router(name="start")
@@ -36,9 +36,10 @@ async def cmd_start(
             await activate_pending_referral(session, db_user)
 
     if not db_user.is_verified:
+        channels = await get_channels(session)
         await message.answer(
-            texts.welcome_unverified(bot_name),
-            reply_markup=channel_join_keyboard(),
+            texts.welcome_unverified(bot_name, channels),
+            reply_markup=channel_join_keyboard(channels),
             disable_web_page_preview=True,
         )
         return

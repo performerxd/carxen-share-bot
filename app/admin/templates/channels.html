@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% set active_nav = "channels" %}
+{% block title %}Channels — Bot Admin{% endblock %}
+{% block content %}
+<h1>Channels</h1>
+<p class="muted">Channels with <strong>Force join</strong> enabled are mandatory — users must join them before verification succeeds. Optional channels appear as informational buttons only.</p>
+
+<div class="panel">
+  <h2>Add channel</h2>
+  <form method="post" action="/admin/channels/add">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid-2">
+      <div>
+        <label>Channel name (shown in the bot)</label>
+        <input type="text" name="name" placeholder="Carxen Updates" required>
+      </div>
+      <div>
+        <label>Channel ID (@username or -100…)</label>
+        <input type="text" name="chat_id" placeholder="@mychannel or -1001234567890" required>
+      </div>
+    </div>
+    <label>Invite link (join button URL)</label>
+    <input type="text" name="link" placeholder="https://t.me/+AbCdEf…">
+    <label class="checkbox-label">
+      <input type="checkbox" name="force" checked>
+      Force join (required for verification)
+    </label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add channel</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Configured channels</h2>
+  {% if channels %}
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Channel ID</th><th>Invite link</th><th>Force join</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for c in channels %}
+      <tr>
+        <td>{{ c.get('name', 'Channel') }}</td>
+        <td><code>{{ c.get('id') }}</code></td>
+        <td>
+          {% if c.get('link') %}
+          <a href="{{ c['link'] }}" target="_blank" rel="noopener">Link</a>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td>
+          {% if c.get('force', true) %}
+          <span class="badge badge-success">Required</span>
+          {% else %}
+          <span class="badge">Optional</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <form method="post" action="/admin/channels/toggle" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="chat_id" value="{{ c.get('id') }}">
+            <button type="submit" class="btn btn-small">{{ 'Make optional' if c.get('force', true) else 'Make required' }}</button>
+          </form>
+          <form method="post" action="/admin/channels/delete" class="inline-form"
+                onsubmit="return confirm('Remove this channel?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="chat_id" value="{{ c.get('id') }}">
+            <button type="submit" class="btn btn-small btn-danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No channels configured yet. Users will not be required to join anything.</p>
+  {% endif %}
+</div>
+
+<p class="muted small">Note: the bot must be an <strong>admin</strong> in every required channel to verify memberships. If a channel ID is wrong or the bot lacks admin rights, verification will fail for users and the error will appear in the logs.</p>
+{% endblock %}

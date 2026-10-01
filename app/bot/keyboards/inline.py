@@ -18,15 +18,20 @@ CB_MENU_ITEM = "menu:"
 CB_BACK_CONTENT = "back_content"
 
 
-def channel_join_keyboard() -> InlineKeyboardMarkup:
+def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardMarkup:
+    """Join buttons for every channel that has an invite link, then Verify."""
     rows: list[list[InlineKeyboardButton]] = []
-    if settings.private_channel_invite_link:
+    for ch in channels or []:
+        if ch.get("link"):
+            label = f"🔐 Join {ch.get('name') or 'Channel'}"
+            if not ch.get("force", True):
+                label = f"🌐 {ch.get('name') or 'Channel'} (optional)"
+            rows.append([InlineKeyboardButton(text=label, url=ch["link"])])
+    if not rows and settings.private_channel_invite_link:
         rows.append(
             [InlineKeyboardButton(text="🔐 Join Private Channel", url=settings.private_channel_invite_link)]
         )
     rows.append([InlineKeyboardButton(text="✅ I've Joined — Verify", callback_data=CB_VERIFY)])
-    if settings.public_channel_link:
-        rows.append([InlineKeyboardButton(text="🌐 Community Channel (optional)", url=settings.public_channel_link)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

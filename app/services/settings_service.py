@@ -1,4 +1,5 @@
 """Admin-editable settings stored in DB with env fallbacks and a short TTL cache."""
+import json
 import time
 from dataclasses import dataclass
 
@@ -88,3 +89,49 @@ async def load_bot_settings(session: AsyncSession) -> BotSettings:
 
 def invalidate_cache() -> None:
     _cache.clear()
+
+
+# ---------------- Channel management ----------------
+
+KEY_REQUIRED_CHANNELS = "required_channels"
+
+
+def _env_channels() -> list[dict]:
+    """Channels configured purely via environment variables."""
+    channels: list[dict] = []
+    if settings.private_channel_id:
+        channels.append(
+            {
+                "id": str(settings.private_channel_id),
+                "name": "Private Channel",
+                "link": settings.private_channel_invite_link or "",
+                "force": True,
+            }
+        )
+    if settings.public_channel_id:
+        channels.append(
+            {
+                "id": str(settings.public_channel_id),
+                "name": "Community Channel",
+                "link": settings.public_channel_link or "",
+                "force": False,
+            }
+        )
+    return channels
+
+
+async def get_channels(session: AsyncSession) -> list[dict]:
+    """Return the channel list managed from the admin panel (env fallback)."""
+    raw = (await get_setting(session, KEY_REQUIRED_CHANNELS, "")).strip()
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, list) and all(isinstance(c, dict) and c.get("id") for c in data):
+                return data
+        except (ValueError, TypeError):
+            pass
+    return _env_channels()
+
+
+async def set_channels(session: AsyncSession, channels: list[dict]) -> None:
+    await set_setting(session, KEY_REQUIRED_CHANNELS, json.dumps(channels, ensure_ascii=False))

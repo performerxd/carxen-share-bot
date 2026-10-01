@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-family: .Segoe UI., system-ui, -apple-system, Roboto, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
@@ -158,3 +158,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid rgba(47,111,237,.
   .sidebar.open { left: 0; }
   .menu-toggle { display: block; }
 }
+ 
+.btn-small { padding: 4px 10px; font-size: 12px; }
+.badge-success { background: #ddf5e8; color: var(--success); }
+.checkbox-label { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-weight: 500; }
+.checkbox-label input { width: auto; }

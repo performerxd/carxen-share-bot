@@ -7,7 +7,7 @@ from app.bot.keyboards.inline import CB_VERIFY, channel_join_keyboard, main_menu
 from app.bot.keyboards.reply import main_reply_keyboard
 from app.core.logging_config import get_logger
 from app.services.settings_service import KEY_BOT_NAME, get_setting
-from app.services.verification_service import MembershipStatus, verify_user
+from app.services.verification_service import verify_user
 
 logger = get_logger(__name__)
 router = Router(name="verification")
@@ -16,7 +16,7 @@ router = Router(name="verification")
 @router.callback_query(F.data == CB_VERIFY)
 async def cb_verify(callback: CallbackQuery, session, db_user, bot: Bot) -> None:
     bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
-    verified, outcome, _ = await verify_user(session, bot, db_user)
+    verified, missing, _ = await verify_user(session, bot, db_user)
 
     if verified:
         if callback.message:
@@ -33,15 +33,13 @@ async def cb_verify(callback: CallbackQuery, session, db_user, bot: Bot) -> None
         await callback.answer()
         return
 
-    if outcome.status == MembershipStatus.NOT_MEMBER:
-        await callback.answer(texts.not_member().replace("❌", "").strip(), show_alert=True)
+    if missing:
+        await callback.answer("❌ You haven't joined all required channels yet.", show_alert=True)
         if callback.message:
             try:
-                await callback.message.edit_reply_markup(reply_markup=channel_join_keyboard())
+                await callback.message.edit_reply_markup(reply_markup=channel_join_keyboard(missing))
             except Exception:
                 pass
     else:
         await callback.answer("⚠️ Verification unavailable right now. Please try again shortly.", show_alert=True)
-        logger.warning(
-            "verification_unavailable user_tg=%s detail=%s", db_user.telegram_id, outcome.detail
-        )
+        logger.warning("verification_unavailable user_tg=%s", db_user.telegram_id)

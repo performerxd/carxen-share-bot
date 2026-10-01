@@ -5,7 +5,7 @@ from app.core.config import settings
 from app.database.repositories.referrals import ReferralRepository
 from app.database.repositories.users import UserRepository
 from app.services.referral_service import register_pending_referral
-from app.services.verification_service import MembershipStatus, verify_user
+from app.services.verification_service import verify_user
 
 
 class FakeMember:
@@ -43,9 +43,9 @@ async def test_member_verified_and_referral_activated(session):
     referrer, referred = await make_pair(session, 1001, 1002)
     bot = FakeBot(status="member")
 
-    verified, outcome, activated = await verify_user(session, bot, referred)
+    verified, missing, activated = await verify_user(session, bot, referred)
     assert verified is True
-    assert outcome.status == MembershipStatus.MEMBER
+    assert missing == []
     assert activated is True
     assert referred.is_verified is True
     assert referrer.points == 1
@@ -55,10 +55,10 @@ async def test_non_member_denied(session):
     _, referred = await make_pair(session, 2001, 2002)
     bot = FakeBot(status="left")
 
-    verified, outcome, activated = await verify_user(session, bot, referred)
+    verified, missing, activated = await verify_user(session, bot, referred)
     assert verified is False
-    assert outcome.status == MembershipStatus.NOT_MEMBER
-    assert referred.is_verified is False
+    assert missing  # at least one required channel is unjoined
+    assert activated is False
     # No pending referral was activated
     referral = await ReferralRepository(session).get_by_referred_user(referred.id)
     assert referral.status == "pending"
@@ -79,9 +79,9 @@ async def test_telegram_error_is_not_treated_as_member(session):
     user = await users.create(telegram_id=4001, username=None, first_name="C", last_name=None, language_code=None)
     bot = FakeBot(error=RuntimeError("Bad Request: user not found"))
 
-    verified, outcome, _ = await verify_user(session, bot, user)
+    verified, missing, _ = await verify_user(session, bot, user)
     assert verified is False
-    assert outcome.status == MembershipStatus.CANNOT_CHECK
+    assert missing
     assert user.is_verified is False
 
 
