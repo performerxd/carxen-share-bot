@@ -1,10 +1,10 @@
 """Reply keyboards (persistent navigation)."""
 from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
 
-BTN_CONTENT = "📚 Content"
-BTN_PROFILE = "👤 My Profile"
-BTN_REFERS = "🎁 Refers"
-BTN_SUPPORT = "🆘 Support"
+BTN_CONTENT = "🗂 Content"
+BTN_PROFILE = "🗄 My Account"
+BTN_REFERS = "🎁 Refers 💎"
+BTN_SUPPORT = "⚙ Support"
 BTN_HOWTO = "📖 How to Use"
 BTN_MAIN_MENU = "🏠 Main Menu"
 
@@ -15,8 +15,8 @@ def main_reply_keyboard() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text=BTN_CONTENT)],
-            [KeyboardButton(text=BTN_PROFILE), KeyboardButton(text=BTN_REFERS)],
-            [KeyboardButton(text=BTN_SUPPORT), KeyboardButton(text=BTN_HOWTO)],
+            [KeyboardButton(text=BTN_REFERS), KeyboardButton(text=BTN_SUPPORT)],
+            [KeyboardButton(text=BTN_HOWTO), KeyboardButton(text=BTN_PROFILE)],
             [KeyboardButton(text=BTN_MAIN_MENU)],
         ],
         resize_keyboard=True,

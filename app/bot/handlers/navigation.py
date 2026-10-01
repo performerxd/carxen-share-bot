@@ -63,9 +63,10 @@ async def _send_howto(chat_id: int, session, bot) -> None:
     howto_text = await get_setting(session, KEY_HOWTO_TEXT, texts.how_to_use_text())
     media_file_id = await get_setting(session, KEY_HOWTO_MEDIA_FILE_ID, "")
     if media_file_id:
-        try:
-            await bot.send_video(chat_id, media_file_id, caption=howto_text)
-        except Exception:
+        from app.bot.media import send_media
+
+        sent = await send_media(bot, chat_id, media_file_id, caption=howto_text)
+        if sent is None:
             logger.warning("howto_media_send_failed, falling back to text")
             await bot.send_message(chat_id, howto_text)
     else:

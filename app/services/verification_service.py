@@ -36,7 +36,11 @@ class VerificationOutcome:
 async def get_missing_channels(
     bot: Bot, telegram_id: int, channels: list[dict]
 ) -> tuple[list[dict], list[str]]:
-    """Check every forced channel; return (missing, broken) channel names."""
+    """Check every forced channel; return (missing, broken) channel names.
+
+    Channels the bot cannot check (bad ID / no admin rights) are reported in
+    `broken` and never block users — they are logged for the admin instead.
+    """
     missing: list[dict] = []
     broken: list[str] = []
     for ch in channels:
@@ -55,7 +59,6 @@ async def get_missing_channels(
                 type(exc).__name__,
             )
             broken.append(ch.get("name") or str(ch["id"]))
-            missing.append(ch)
     return missing, broken
 
 
@@ -68,14 +71,16 @@ async def verify_user(
     """
     channels = await get_channels(session)
     missing, broken = await get_missing_channels(bot, user.telegram_id, channels)
-    if missing:
+    if missing or broken:
+        # Initial verification is strict: if the Telegram API check fails
+        # (broken channel config), the user is denied rather than trusted.
         logger.info(
             "verification_denied user_tg=%s missing=%s broken=%s",
             user.telegram_id,
             [c.get("id") for c in missing],
             broken,
         )
-        return False, missing, False
+        return False, missing or [{}], False
 
     users = UserRepository(session)
     await users.set_verified(user)

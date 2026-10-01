@@ -10,8 +10,9 @@ router = APIRouter(prefix="/settings")
 
 EDITABLE_SETTINGS = [
     ("bot_name", "Bot display name", "text"),
+    ("join_media_file_id", "Join screen media — Telegram file ID (video recommended, shown BEFORE verification)", "text"),
     ("welcome_text", "Welcome text ({bot_name} placeholder supported)", "textarea"),
-    ("welcome_media_file_id", "Welcome media — Telegram file ID (photo/video/GIF)", "text"),
+    ("welcome_media_file_id", "Welcome media — Telegram file ID (shown AFTER verification)", "text"),
     ("howto_text", "How to Use text", "textarea"),
     ("howto_media_file_id", "How to Use media — Telegram file ID (video recommended)", "text"),
     ("referral_reward_points", "Referral reward (points per successful referral)", "number"),

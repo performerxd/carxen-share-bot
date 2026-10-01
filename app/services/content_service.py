@@ -61,31 +61,58 @@ async def get_content_for_menu_item(
     return ContentAccess(AccessResult.OK, None, effective_required), None, effective_required
 
 
+async def _schedule_deletion(bot: Bot, chat_id: int, message_id: int, delay: int) -> None:
+    import asyncio
+
+    await asyncio.sleep(delay)
+    try:
+        await bot.delete_message(chat_id, message_id)
+    except Exception:
+        logger.info("content_autodelete_skipped chat_id=%s message_id=%s", chat_id, message_id)
+
+
 async def deliver_content(bot: Bot, chat_id: int, content: Content) -> Message | None:
-    """Send content in the right Telegram format. Returns the sent message or None."""
+    """Send content in the right Telegram format. Returns the sent message or None.
+
+    Delivered messages self-destruct after CONTENT_TTL_SECONDS with a note
+    telling the user to forward the file.
+    """
+    from app.bot import texts
+
     text = content.caption or content.text_content
     # Normalize content type so admin-entered values like "Video" or "VIDEO" work.
     ctype = (content.content_type or "text").strip().lower()
+    note = "" if ctype == "text" else texts.self_destruct_note()
     try:
+        sent: Message | None = None
         if ctype == "text":
-            return await bot.send_message(chat_id, content.text_content or "")
-        if not content.telegram_file_id:
+            sent = await bot.send_message(chat_id, content.text_content or "")
+        elif not content.telegram_file_id:
             logger.warning("content_missing_file_id content_id=%s", content.id)
-            return await bot.send_message(
+            sent = await bot.send_message(
                 chat_id, content.text_content or content.caption or "⚠️ Content is not available yet."
             )
-        kwargs = {"caption": text} if text else {}
-        if ctype == "photo":
-            return await bot.send_photo(chat_id, content.telegram_file_id, **kwargs)
-        if ctype == "video":
-            return await bot.send_video(chat_id, content.telegram_file_id, **kwargs)
-        if ctype == "animation":
-            return await bot.send_animation(chat_id, content.telegram_file_id, **kwargs)
-        if ctype == "document":
-            return await bot.send_document(chat_id, content.telegram_file_id, **kwargs)
-        if ctype == "audio":
-            return await bot.send_audio(chat_id, content.telegram_file_id, **kwargs)
-        logger.error("unknown_content_type content_id=%s type=%s", content.id, content.content_type)
+        else:
+            kwargs = {"caption": (text or "") + note} if (text or note) else {}
+            if ctype == "photo":
+                sent = await bot.send_photo(chat_id, content.telegram_file_id, **kwargs)
+            elif ctype == "video":
+                sent = await bot.send_video(chat_id, content.telegram_file_id, **kwargs)
+            elif ctype == "animation":
+                sent = await bot.send_animation(chat_id, content.telegram_file_id, **kwargs)
+            elif ctype == "document":
+                sent = await bot.send_document(chat_id, content.telegram_file_id, **kwargs)
+            elif ctype == "audio":
+                sent = await bot.send_audio(chat_id, content.telegram_file_id, **kwargs)
+            else:
+                logger.error("unknown_content_type content_id=%s type=%s", content.id, content.content_type)
+            if sent is not None and note:
+                import asyncio
+
+                asyncio.create_task(
+                    _schedule_deletion(bot, chat_id, sent.message_id, texts.CONTENT_TTL_SECONDS)
+                )
+        return sent
     except Exception as exc:
         logger.error(
             "content_delivery_failed content_id=%s type=%s error=%s detail=%s",

@@ -9,6 +9,15 @@ from app.core.config import settings
 
 DIV = "━━━━━━━━━━━━━━━━━━"
 
+# Premium unicode accents (render for every user, no Telegram Premium needed).
+DIAMOND = "💎"
+STAR = "⭐"
+SPARK = "✦"
+BOLT = "⚡"
+GEAR = "⚙"
+BASKET = "🗂"
+CUP = "🏆"
+
 ERROR_GENERIC = (
     "⚠️ <b>Something went wrong.</b>\n\n"
     "Please try again in a moment.\n\n"
@@ -29,20 +38,23 @@ BLOCKED = (
 
 def welcome_unverified(bot_name: str, channels: list[dict] | None = None) -> str:
     forced = [c for c in (channels or []) if c.get("force", True)]
-    ch_names = "\n".join(
-        f"  🔐 {c.get('name') or 'Private Channel'}" for c in forced
-    )
-    channel_block = f"\n<b>Required channels:</b>\n{ch_names}\n" if ch_names else "\n"
+    optional = [c for c in (channels or []) if not c.get("force", True)]
+    lines: list[str] = []
+    for c in forced:
+        lines.append(f"  {SPARK} {c.get('name') or 'Private Channel'}")
+    for c in optional:
+        lines.append(f"  {SPARK} {c.get('name') or 'Community'}")
+    channel_block = ("\n<b>Join our channels:</b>\n" + "\n".join(lines) + "\n") if lines else "\n"
     return (
-        f"👋 <b>Welcome to {bot_name}!</b>\n"
-        f"{DIV}\n\n"
-        "To unlock everything, please join our required channel(s) "
-        "and verify your membership.\n"
-        f"{channel_block}\n"
+        f"<i>Welcome to {bot_name}. This bot gives you premium access, "
+        f"locked content and rewards.</i> {DIAMOND}\n"
         f"{DIV}\n"
-        "1️⃣ Join using the buttons below\n"
-        "2️⃣ Tap <b>✅ I've Joined — Verify</b>\n\n"
-        "🔓 <i>Verification unlocks all features instantly.</i>"
+        f"▍<i>[ 🔐 ] Join the channels to unlock the bot</i> ✈️\n"
+        f"{DIV}\n"
+        f"{channel_block}\n"
+        f"{SPARK} Join using the buttons below\n"
+        f"{SPARK} Then tap <b>✅ I've Joined — Verify</b>\n\n"
+        f"<i>Verification takes one tap and unlocks everything.</i>"
     )
 
 
@@ -67,24 +79,48 @@ def not_member() -> str:
 def verification_success(bot_name: str) -> str:
     return (
         f"✅ <b>VERIFICATION COMPLETE</b>\n{DIV}\n\n"
-        f"Welcome to the community — enjoy {bot_name}! 🎉\n\n"
-        "You now have full access:\n"
-        "📚 Browse all content\n"
-        "⭐ Earn points through referrals\n"
-        "🆘 Reach support anytime"
+        f"<i>Welcome to the community — enjoy {bot_name}!</i> 🎉\n\n"
+        f"{SPARK} Browse all content\n"
+        f"{SPARK} Earn points through referrals\n"
+        f"{SPARK} Reach support anytime"
+    )
+
+
+def rejoin_required(channels: list[dict] | None = None) -> str:
+    names = "\n".join(
+        f"  {SPARK} {c.get('name') or 'Channel'}" for c in (channels or [])
+    )
+    listing = f"\n{names}\n" if names else "\n"
+    return (
+        f"🔐 <b>ACCESS PAUSED</b>\n{DIV}\n\n"
+        "<i>You left one of our channels. Rejoin to unlock the bot again.</i>\n"
+        f"{listing}\n"
+        f"{SPARK} Join using the buttons below\n"
+        f"{SPARK} Then tap <b>✅ I've Joined — Verify</b>"
+    )
+
+
+CONTENT_TTL_SECONDS = 120
+
+
+def self_destruct_note(seconds: int = CONTENT_TTL_SECONDS) -> str:
+    return (
+        f"\n\n⏳ <i>This file will be deleted in {seconds // 60} minutes.\n"
+        "📤 Forward it to someone (or Saved Messages) to keep it.</i>"
     )
 
 
 def main_menu_text(bot_name: str, tg_user: TgUser) -> str:
     return (
-        f"🏠 <b>{bot_name.upper()}</b>\n{DIV}\n\n"
-        f"Hey <b>{tg_user.first_name or 'there'}</b>! 👋\n\n"
-        "Here's what you can do:\n\n"
-        "📖 <b>How to Use</b> — quick start guide\n"
-        "👤 <b>My Profile</b> — account &amp; stats\n"
-        "🆘 <b>Support</b> — we're here to help\n"
-        "🎁 <b>Refers</b> — invite &amp; earn points\n"
-        "📚 <b>Content</b> — explore everything"
+        f"<i>Welcome to {bot_name}.</i> {DIAMOND}\n"
+        f"{DIV}\n"
+        f"▍<i>[ 👆 ] The most important buttons</i> ✈️\n"
+        f"{DIV}\n"
+        f"- <b>Content</b> {BASKET}\n"
+        f"- <b>My Account</b> 🗄\n"
+        f"- <b>Refers</b> {DIAMOND}\n"
+        f"- <b>Support</b> {GEAR}\n"
+        f"- <b>How to Use</b> 📖"
     )
 
 

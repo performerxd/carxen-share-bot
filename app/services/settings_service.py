@@ -14,6 +14,7 @@ _cache: dict[str, tuple[str, float]] = {}
 KEY_BOT_NAME = "bot_name"
 KEY_WELCOME_TEXT = "welcome_text"
 KEY_WELCOME_MEDIA_FILE_ID = "welcome_media_file_id"
+KEY_JOIN_MEDIA_FILE_ID = "join_media_file_id"
 KEY_HOWTO_TEXT = "howto_text"
 KEY_HOWTO_MEDIA_FILE_ID = "howto_media_file_id"
 KEY_REFERRAL_REWARD = "referral_reward_points"

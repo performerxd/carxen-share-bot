@@ -23,9 +23,7 @@ def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardM
     rows: list[list[InlineKeyboardButton]] = []
     for ch in channels or []:
         if ch.get("link"):
-            label = f"🔐 Join {ch.get('name') or 'Channel'}"
-            if not ch.get("force", True):
-                label = f"🌐 {ch.get('name') or 'Channel'} (optional)"
+            label = f"✈️ Join {ch.get('name') or 'Channel'}"
             rows.append([InlineKeyboardButton(text=label, url=ch["link"])])
     if not rows and settings.private_channel_invite_link:
         rows.append(
@@ -39,14 +37,14 @@ def main_menu_inline() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="📖 How to Use", callback_data=CB_HOWTO),
-                InlineKeyboardButton(text="👤 My Profile", callback_data=CB_PROFILE),
+                InlineKeyboardButton(text="🗂 Content", callback_data=CB_CONTENT_MENU),
+                InlineKeyboardButton(text="🗄 My Account", callback_data=CB_PROFILE),
             ],
             [
-                InlineKeyboardButton(text="🆘 Support", callback_data=CB_SUPPORT_START),
-                InlineKeyboardButton(text="🎁 Refers", callback_data=CB_REFERS),
+                InlineKeyboardButton(text="🎁 Refers 💎", callback_data=CB_REFERS),
+                InlineKeyboardButton(text="⚙ Support", callback_data=CB_SUPPORT_START),
             ],
-            [InlineKeyboardButton(text="📚 Content", callback_data=CB_CONTENT_MENU)],
+            [InlineKeyboardButton(text="📖 How to Use", callback_data=CB_HOWTO)],
         ]
     )
 

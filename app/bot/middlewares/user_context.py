@@ -17,6 +17,27 @@ logger = get_logger(__name__)
 _maintenance_cache: tuple[bool, float] = (False, 0.0)
 _MAINTENANCE_TTL = 15.0
 
+# Per-user channel membership cache: telegram_id -> (is_member_everywhere, ts)
+_membership_cache: dict[int, tuple[bool, float]] = {}
+_MEMBERSHIP_TTL = 60.0
+
+
+async def _membership_ok(session, bot, telegram_id: int) -> bool:
+    """Cached check that the user is still in every required channel."""
+    cached = _membership_cache.get(telegram_id)
+    now = time.monotonic()
+    if cached and now - cached[1] < _MEMBERSHIP_TTL:
+        return cached[0]
+
+    from app.services.settings_service import get_channels
+    from app.services.verification_service import get_missing_channels
+
+    channels = await get_channels(session)
+    missing, _broken = await get_missing_channels(bot, telegram_id, channels)
+    ok = not missing
+    _membership_cache[telegram_id] = (ok, now)
+    return ok
+
 
 class UserContextMiddleware(BaseMiddleware):
     async def __call__(
@@ -52,4 +73,31 @@ class UserContextMiddleware(BaseMiddleware):
             return None
 
         data["db_user"] = user
+
+        # Force-join enforcement AFTER verification: if a verified user left a
+        # required channel, gate the whole bot behind a rejoin screen.
+        if user.is_verified and tg_user.id not in settings.admin_id_list:
+            from aiogram.types import CallbackQuery
+
+            if isinstance(event, CallbackQuery) and event.data == "verify":
+                return await handler(event, data)
+
+            ok = await _membership_ok(session, event.bot, user.telegram_id)
+            if not ok:
+                channels = await get_channels(session)
+                text = texts.rejoin_required([c for c in channels if c.get("force", True)])
+                keyboard = channel_join_keyboard(channels)
+                if isinstance(event, CallbackQuery):
+                    if event.message:
+                        try:
+                            await event.answer(
+                                "🔐 You left a required channel — rejoin to continue.",
+                                show_alert=True,
+                            )
+                        except Exception:
+                            pass
+                    return None
+                await event.answer(text, reply_markup=keyboard, disable_web_page_preview=True)
+                return None
+
         return await handler(event, data)
