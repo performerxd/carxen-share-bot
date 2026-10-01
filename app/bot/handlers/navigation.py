@@ -56,7 +56,7 @@ async def show_main_interface(message: Message, session, tg_user) -> None:
         reply_markup=main_menu_inline(),
         disable_web_page_preview=True,
     )
-    await message.answer("👇 Quick navigation:", reply_markup=main_reply_keyboard())
+    await message.answer(texts.quick_nav(), reply_markup=main_reply_keyboard())
 
 
 async def _send_howto(chat_id: int, session, bot) -> None:

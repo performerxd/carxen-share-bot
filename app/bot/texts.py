@@ -131,6 +131,10 @@ def rejoin_required(channels: list[dict] | None = None) -> str:
 CONTENT_TTL_SECONDS = 120
 
 
+def quick_nav() -> str:
+    return f"{pe('point_down', '👇')} <i>Quick navigation:</i>"
+
+
 def self_destruct_note(seconds: int = CONTENT_TTL_SECONDS) -> str:
     return (
         f"\n\n⏳ <i>This file will be deleted in {seconds // 60} minutes.\n"
@@ -142,7 +146,7 @@ def main_menu_text(bot_name: str, tg_user: TgUser) -> str:
     return (
         f"<i>Welcome to {bot_name}.</i> {pe('diamond', DIAMOND)}\n"
         f"{DIV}\n"
-        f"▍<i>[ 👆 ] The most important buttons</i> {pe('rocket', '✈️')}\n"
+        f"▍<i>[ {pe('point_up', '👆')} ] The most important buttons</i> {pe('rocket', '✈️')}\n"
         f"{DIV}\n"
         f"- <b>Content</b> {pe('basket', BASKET)}\n"
         f"- <b>My Account</b> {pe('card', '🗄')}\n"

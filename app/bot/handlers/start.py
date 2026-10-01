@@ -38,12 +38,12 @@ async def send_main_menu(bot, chat_id: int, session, tg_user) -> None:
             reply_markup=main_menu_inline(),
         )
         if sent is not None:
-            await bot.send_message(chat_id, "👇 Quick navigation:", reply_markup=main_reply_keyboard())
+            await bot.send_message(chat_id, texts.quick_nav(), reply_markup=main_reply_keyboard())
             return
     await bot.send_message(
         chat_id, caption, reply_markup=main_menu_inline(), disable_web_page_preview=True,
     )
-    await bot.send_message(chat_id, "👇 Quick navigation:", reply_markup=main_reply_keyboard())
+    await bot.send_message(chat_id, texts.quick_nav(), reply_markup=main_reply_keyboard())
 
 
 @router.message(CommandStart())

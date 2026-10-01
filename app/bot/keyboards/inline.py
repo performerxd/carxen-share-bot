@@ -53,15 +53,13 @@ def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardM
 def main_menu_inline() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            [_btn("🗂 Content", style="success", icon="basket", callback_data=CB_CONTENT_MENU)],
             [
-                _btn("Content", style="primary", icon="basket", callback_data=CB_CONTENT_MENU),
-                _btn("My Account", style="primary", icon="card", callback_data=CB_PROFILE),
+                _btn("🗄 My Account", style="primary", icon="card", callback_data=CB_PROFILE),
+                _btn("🎁 Refers", style="primary", icon="gift", callback_data=CB_REFERS),
             ],
-            [
-                _btn("Refers", style="success", icon="gift", callback_data=CB_REFERS),
-                _btn("Support", style="success", icon="gear", callback_data=CB_SUPPORT_START),
-            ],
-            [_btn("How to Use", style="danger", icon="book", callback_data=CB_HOWTO)],
+            [_btn("⚙ Support", style="primary", icon="gear", callback_data=CB_SUPPORT_START)],
+            [_btn("📖 How to Use", style="danger", icon="book", callback_data=CB_HOWTO)],
         ]
     )
 

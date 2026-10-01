@@ -84,10 +84,12 @@ class UserContextMiddleware(BaseMiddleware):
 
         # Force-join enforcement AFTER verification: if a verified user left a
         # required channel, gate the whole bot behind a rejoin screen.
-        if user.is_verified and tg_user.id not in settings.admin_id_list:
+        if user.is_verified:
             from aiogram.types import CallbackQuery
 
             if isinstance(event, CallbackQuery) and event.data == "verify":
+                # Tapping Verify refreshes the cached membership state.
+                _membership_cache.pop(user.telegram_id, None)
                 return await handler(event, data)
 
             ok = await _membership_ok(session, event.bot, user.telegram_id)
