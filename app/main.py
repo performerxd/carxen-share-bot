@@ -88,8 +88,10 @@ async def lifespan(app: FastAPI):
     # Ensure the schema exists before any handler touches the database.
     # Railway runs the Docker CMD directly, so `alembic upgrade head` is not
     # guaranteed to have run before uvicorn starts.
+    # Alembic's env.py uses asyncio.run(), which fails inside uvicorn's
+    # running loop — execute it in a worker thread with its own loop.
     try:
-        run_migrations()
+        await asyncio.to_thread(run_migrations)
     except Exception:
         logger.exception("migration_failed_on_startup")
     errors = settings.validate_bot_runtime()
