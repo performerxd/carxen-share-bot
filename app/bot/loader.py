@@ -16,10 +16,15 @@ logger = get_logger(__name__)
 
 
 def create_bot() -> Bot:
-    return Bot(
+    bot = Bot(
         token=settings.bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
+    # Premium-emoji rejections must never silently kill a message.
+    from app.bot.emoji_fallback import PremiumEmojiFallbackMiddleware
+
+    bot.session.middleware(PremiumEmojiFallbackMiddleware())
+    return bot
 
 
 def create_storage() -> BaseStorage:
