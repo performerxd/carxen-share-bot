@@ -69,8 +69,9 @@ async def on_chat_member(update: ChatMemberUpdated, session) -> None:
         return
 
     channels = await get_channels(session)
-    required_ids = {int(c["id"]) for c in channels if c.get("force", True) and c.get("id")}
-    if chat_id not in required_ids:
+    # Channel IDs may be numeric (-100...) or @usernames — compare as strings.
+    required_ids = {str(c["id"]) for c in channels if c.get("force", True) and c.get("id")}
+    if str(chat_id) not in required_ids:
         return
 
     # Their membership state changed — drop the cached result.
