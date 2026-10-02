@@ -59,9 +59,14 @@ class BotRuntime:
     async def _polling_supervisor(self) -> None:
         """Keep polling alive: if another bot instance steals getUpdates (409),
         wait and retry so we take over as soon as it stops."""
+        # Always pass allowed_updates explicitly: Telegram keeps a sticky
+        # per-token filter from the last getUpdates/setWebhook call. A previous
+        # (removed) bot instance could have left a restrictive filter that
+        # silently withholds message updates from us forever.
+        allowed = self.dp.resolve_used_update_types()
         while True:
             try:
-                await self.dp.start_polling(self.bot)
+                await self.dp.start_polling(self.bot, allowed_updates=allowed)
                 logger.info("polling_loop_exited_cleanly")
                 return
             except asyncio.CancelledError:
@@ -255,8 +260,12 @@ async def botselftest():
     except Exception as exc:
         out["webhook_url"] = f"error: {type(exc).__name__}: {exc}"
     try:
-        # Non-blocking peek at what Telegram is holding for this token.
-        updates = await runtime.bot.get_updates(offset=None, timeout=0)
+        # Non-blocking peek with an explicit allowed_updates override: Telegram
+        # keeps a sticky per-token filter from previous getUpdates calls, which
+        # can silently withhold message updates. Passing it explicitly resets it.
+        updates = await runtime.bot.get_updates(
+            offset=None, timeout=0, allowed_updates=["message", "callback_query"]
+        )
         out["get_updates"] = {
             "count": len(updates),
             "update_ids": [u.update_id for u in updates][:10],
