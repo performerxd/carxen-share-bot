@@ -121,7 +121,7 @@ async def cmd_user(message: Message, command: CommandObject, session) -> None:
 async def _adjust(message: Message, command: CommandObject, session, sign: int) -> None:
     parts = (command.args or "").split(maxsplit=2)
     if len(parts) < 2 or not parts[0].isdigit() or not parts[1].lstrip("-").isdigit():
-        await message.answer("Usage: /addpoints <telegram_id> <amount> [reason]")
+        await message.answer("Usage: /addpoints &lt;telegram_id&gt; &lt;amount&gt; [reason]")
         return
     telegram_id = int(parts[0])
     amount = sign * abs(int(parts[1]))
