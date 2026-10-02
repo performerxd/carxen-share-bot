@@ -68,6 +68,10 @@ async def adjust_points(user_id: int, request: Request, admin_session: AdminSess
         amount = 0
     reason = str(form.get("reason", "")).strip() or "Manual adjustment"
     async with session_factory() as session:
+        repo = UserRepository(session)
+        target = await repo.get_by_id(user_id)
+        if target is None:
+            return redirect_with_flash("/users", "User not found.", "error")
         service = PointsService(session)
         result = await service.admin_adjust(
             user_id=user_id,
@@ -79,6 +83,17 @@ async def adjust_points(user_id: int, request: Request, admin_session: AdminSess
         await session.commit()
     if not result.ok:
         return redirect_with_flash(f"/users/{user_id}", result.reason, "error")
+    # Notify the user in the bot about the balance change.
+    try:
+        from app.bot import texts
+        from app.main import runtime
+
+        if runtime.bot is not None:
+            await runtime.bot.send_message(
+                target.telegram_id, texts.points_updated(amount, result.new_balance, reason)
+            )
+    except Exception:
+        pass
     sign = "+" if amount > 0 else ""
     return redirect_with_flash(
         f"/users/{user_id}", f"Points adjusted ({sign}{amount}). New balance: {result.new_balance}"

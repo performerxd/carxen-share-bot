@@ -178,18 +178,18 @@ def profile_text(
     registered_at: str,
 ) -> str:
     return (
-        "👤 <b>MY PROFILE</b>\n"
+        f"{pe('user', '👤')} <b>MY PROFILE</b>\n"
         f"{DIV}\n\n"
-        f"📛 Name: <b>{name}</b>\n"
-        f"🔗 Username: {username or '—'}\n"
-        f"🆔 Telegram ID: <code>{telegram_id}</code>\n"
+        f"{pe('name', '📛')} Name: <b>{name}</b>\n"
+        f"{pe('link', '🔗')} Username: {username or '—'}\n"
+        f"{pe('id', '🆔')} Telegram ID: <code>{telegram_id}</code>\n"
         f"{DIV}\n"
-        f"⭐ Points: <b>{points}</b>\n"
-        f"🎁 Successful Referrals: <b>{referral_count}</b>\n"
-        f"✅ Verification: {'Completed' if verified else 'Not completed'}\n"
-        f"📅 Registered: {registered_at}\n"
+        f"{pe('star', '⭐')} Points: <b>{points}</b>\n"
+        f"{pe('gift', '🎁')} Successful Referrals: <b>{referral_count}</b>\n"
+        f"{pe('check', '✅')} Verification: {'Completed' if verified else 'Not completed'}\n"
+        f"{pe('calendar', '📅')} Registered: {registered_at}\n"
         f"{DIV}\n"
-        "🔗 <b>Your Referral Link:</b>\n"
+        f"{pe('link', '🔗')} <b>Your Referral Link:</b>\n"
         f"{referral_link}"
     )
 
@@ -201,32 +201,32 @@ def referral_text(
     referral_link: str,
 ) -> str:
     return (
-        "🎁 <b>REFERRAL SYSTEM</b>\n"
+        f"{pe('gift', '🎁')} <b>REFERRAL SYSTEM</b>\n"
         f"{DIV}\n\n"
-        f"⭐ <b>{reward} successful referral = {reward} point{'s' if reward != 1 else ''}</b>\n\n"
+        f"{pe('star', '⭐')} <b>{reward} successful referral = {reward} point{'s' if reward != 1 else ''}</b>\n\n"
         "<b>How it works:</b>\n"
         "1️⃣ Copy your referral link\n"
         "2️⃣ Share it with friends\n"
         "3️⃣ They start the bot\n"
         "4️⃣ They complete verification\n"
-        "5️⃣ You get the points 🎉\n"
+        f"5️⃣ You get the points {pe('party', '🎉')}\n"
         f"{DIV}\n"
-        f"👥 Your referrals: <b>{referral_count}</b>\n"
-        f"⭐ Your points: <b>{points}</b>\n"
+        f"{pe('people', '👥')} Your referrals: <b>{referral_count}</b>\n"
+        f"{pe('star', '⭐')} Your points: <b>{points}</b>\n"
         f"{DIV}\n"
-        "🔗 <b>Your Referral Link:</b>\n"
+        f"{pe('link', '🔗')} <b>Your Referral Link:</b>\n"
         f"{referral_link}"
     )
 
 
 def support_intro() -> str:
     return (
-        "🆘 <b>SUPPORT</b>\n"
+        f"{pe('support', '🆘')} <b>SUPPORT</b>\n"
         f"{DIV}\n\n"
         "Please type your message below.\n\n"
         "Describe your issue or question clearly and our support team will review it.\n\n"
-        "📎 <i>You can send text, photos, videos or documents.</i>\n\n"
-        "❌ Send /cancel to exit support mode."
+        f"{pe('attach', '📎')} <i>You can send text, photos, videos or documents.</i>\n\n"
+        f"{pe('cancel', '❌')} Send /cancel to exit support mode."
     )
 
 
@@ -269,6 +269,18 @@ def admin_ticket_notification(
         f"{message}\n"
         f"{DIV}\n"
         f"🕐 {created}"
+    )
+
+
+def points_updated(amount: int, new_balance: int, reason: str) -> str:
+    sign = "+" if amount > 0 else ""
+    return (
+        f"{pe('star', '⭐')} <b>POINTS UPDATED</b>\n"
+        f"{DIV}\n\n"
+        "An administrator updated your balance.\n\n"
+        f"Change: <b>{sign}{amount}</b>\n"
+        f"{pe('star', '⭐')} New balance: <b>{new_balance}</b>\n\n"
+        f"{pe('gear', '⚙')} Reason: {reason}"
     )
 
 

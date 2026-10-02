@@ -141,6 +141,14 @@ async def _adjust(message: Message, command: CommandObject, session, sign: int) 
         audit_log=audit.log,
     )
     if result.ok:
+        try:
+            from app.bot import texts
+
+            await message.bot.send_message(
+                user.telegram_id, texts.points_updated(amount, result.new_balance, reason)
+            )
+        except Exception:
+            pass
         await message.answer(f"✅ Points adjusted. New balance: <b>{result.new_balance}</b>")
     else:
         await message.answer(f"⚠️ {result.reason}")
