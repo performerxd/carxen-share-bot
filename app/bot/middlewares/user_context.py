@@ -3,7 +3,7 @@ import time
 from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware
-from aiogram.types import TelegramObject
+from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from app.core.config import settings
 from app.core.logging_config import get_logger
@@ -76,8 +76,6 @@ class UserContextMiddleware(BaseMiddleware):
             _maintenance_cache = (value, now)
         maintenance = _maintenance_cache[0]
         if maintenance and tg_user.id not in settings.admin_id_list:
-            from aiogram.types import CallbackQuery, Message
-
             if isinstance(event, Message):
                 await event.answer(texts.MAINTENANCE)
             elif isinstance(event, CallbackQuery):
@@ -101,8 +99,6 @@ class UserContextMiddleware(BaseMiddleware):
         # Only gate real user interactions; service updates like chat_member
         # must flow through untouched.
         if user.is_verified and isinstance(event, (Message, CallbackQuery)):
-            from aiogram.types import Message
-
             if isinstance(event, CallbackQuery) and event.data == "verify":
                 # Tapping Verify refreshes the cached membership state.
                 _membership_cache.pop(user.telegram_id, None)
