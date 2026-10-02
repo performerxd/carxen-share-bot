@@ -34,21 +34,23 @@ _membership_cache: dict[int, tuple[bool, float]] = {}
 _MEMBERSHIP_TTL = 60.0
 
 
-async def _membership_ok(session, bot, telegram_id: int) -> bool:
-    """Cached check that the user is still in every required channel."""
+async def _membership_ok(session, bot, telegram_id: int) -> tuple[bool, list[str]]:
+    """Cached check that the user is still in every required channel.
+
+    Returns (ok, problems) where problems lists channel names the bot could
+    not check. Fail-closed: an uncheckable channel counts as NOT ok, otherwise
+    users could keep full access by making the check fail.
+    """
     cached = _membership_cache.get(telegram_id)
     now = time.monotonic()
     if cached and now - cached[1] < _MEMBERSHIP_TTL:
-        return cached[0]
-
-    from app.services.settings_service import get_channels
-    from app.services.verification_service import get_missing_channels
+        return cached[0], []
 
     channels = await get_channels(session)
-    missing, _broken = await get_missing_channels(bot, telegram_id, channels)
-    ok = not missing
+    missing, broken = await get_missing_channels(bot, telegram_id, channels)
+    ok = not missing and not broken
     _membership_cache[telegram_id] = (ok, now)
-    return ok
+    return ok, broken
 
 
 class UserContextMiddleware(BaseMiddleware):
@@ -104,8 +106,13 @@ class UserContextMiddleware(BaseMiddleware):
                 _membership_cache.pop(user.telegram_id, None)
                 return await handler(event, data)
 
-            ok = await _membership_ok(session, event.bot, user.telegram_id)
+            ok, broken = await _membership_ok(session, event.bot, user.telegram_id)
             if not ok:
+                logger.info(
+                    "rejoin_gate_triggered user_tg=%s broken=%s",
+                    user.telegram_id,
+                    broken,
+                )
                 channels = await get_channels(session)
                 text = texts.rejoin_required([c for c in channels if c.get("force", True)])
                 keyboard = channel_join_keyboard(channels)
