@@ -12,7 +12,9 @@ from app.bot.keyboards.inline import channel_join_keyboard
 from app.services.settings_service import (
     KEY_JOIN_MEDIA_FILE_ID,
     KEY_MAINTENANCE,
+    KEY_PREMIUM_EMOJI,
     get_channels,
+    get_premium_emoji,
     get_setting,
 )
 from app.services.user_service import register_or_update
@@ -22,6 +24,10 @@ logger = get_logger(__name__)
 # In-process cache for the maintenance flag: avoids a DB round-trip per update.
 _maintenance_cache: tuple[bool, float] = (False, 0.0)
 _MAINTENANCE_TTL = 15.0
+
+# In-process cache for the premium-emoji JSON map.
+_emoji_cache: tuple[bool, float] = (False, 0.0)
+_EMOJI_TTL = 60.0
 
 # Per-user channel membership cache: telegram_id -> (is_member_everywhere, ts)
 _membership_cache: dict[int, tuple[bool, float]] = {}
@@ -52,7 +58,7 @@ class UserContextMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        global _maintenance_cache
+        global _maintenance_cache, _emoji_cache
 
         session = data.get("session")
         tg_user = data.get("event_from_user")
@@ -78,20 +84,24 @@ class UserContextMiddleware(BaseMiddleware):
                 await event.answer("🛠 Maintenance in progress. Please try again later.", show_alert=True)
             return None
 
+        # Load premium custom-emoji map (cached) for text rendering.
+        now = time.monotonic()
+        if now - _emoji_cache[1] > _EMOJI_TTL:
+            try:
+                mapping = await get_premium_emoji(session)
+                texts.configure_premium_emoji(mapping)
+                _emoji_cache = (True, now)
+            except Exception:
+                _emoji_cache = (True, now)  # do not retry every update
+
         data["db_user"] = user
-
-        # Apply admin-configured Premium custom emoji to outgoing texts.
-        try:
-            from app.services.settings_service import get_premium_emoji
-
-            texts.configure_premium_emoji(await get_premium_emoji(session))
-        except Exception:
-            pass
 
         # Force-join enforcement AFTER verification: if a verified user left a
         # required channel, gate the whole bot behind a rejoin screen.
-        if user.is_verified:
-            from aiogram.types import CallbackQuery
+        # Only gate real user interactions; service updates like chat_member
+        # must flow through untouched.
+        if user.is_verified and isinstance(event, (Message, CallbackQuery)):
+            from aiogram.types import Message
 
             if isinstance(event, CallbackQuery) and event.data == "verify":
                 # Tapping Verify refreshes the cached membership state.

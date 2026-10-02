@@ -9,7 +9,7 @@ from app.core.config import settings
 
 DIV = "━━━━━━━━━━━━━━━━━━"
 
-# Premium unicode accents (render for every user, no Telegram Premium needed).
+# Unicode accents used across bot texts.
 DIAMOND = "💎"
 STAR = "⭐"
 SPARK = "✦"
@@ -20,9 +20,7 @@ CUP = "🏆"
 
 # ---------------------------------------------------------------------------
 # Telegram Premium custom emoji support.
-# The admin can configure custom-emoji IDs in the panel (Settings → Premium
-# emoji JSON). Each entry renders as an animated Premium emoji for everyone;
-# users without Premium see the fallback character instead.
+# Admin configures custom-emoji IDs in Settings → Premium emoji JSON.
 # ---------------------------------------------------------------------------
 _PREMIUM_EMOJI: dict[str, str] = {}
 
@@ -39,11 +37,6 @@ def pe(name: str, fallback: str) -> str:
     if not emoji_id:
         return fallback
     return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
-
-
-def icon(name: str) -> str | None:
-    """Custom-emoji ID for a button icon (Bot API 9.4 icon_custom_emoji_id)."""
-    return _PREMIUM_EMOJI.get(name) or None
 
 
 ERROR_GENERIC = (

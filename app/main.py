@@ -134,7 +134,7 @@ class BotRuntime:
             await self.bot.set_webhook(
                 url=f"{webhook_url.rstrip('/')}/webhook/{settings.webhook_secret}",
                 drop_pending_updates=False,
-                allowed_updates=["message", "callback_query"],
+                allowed_updates=["message", "callback_query", "chat_member"],
                 secret_token=settings.webhook_secret or None,
             )
             logger.info("Webhook registered at %s", webhook_url)

@@ -53,12 +53,13 @@ async def get_missing_channels(
                 missing.append(ch)
         except Exception as exc:
             logger.warning(
-                "membership_check_failed user_tg=%s channel=%s error=%s",
+                "membership_check_failed user_tg=%s channel=%s error=%s detail=%s",
                 telegram_id,
                 ch["id"],
                 type(exc).__name__,
+                str(exc)[:200],
             )
-            broken.append(ch.get("name") or str(ch["id"]))
+            broken.append(f"{ch.get('name') or ch['id']}: {str(exc)[:120]}")
     return missing, broken
 
 

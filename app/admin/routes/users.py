@@ -8,6 +8,7 @@ from app.database.repositories.points import PointRepository
 from app.database.repositories.referrals import ReferralRepository
 from app.database.repositories.users import UserRepository
 from app.database.session import session_factory
+from app.services.audit_service import AuditService
 from app.services.points_service import PointsService
 
 router = APIRouter(prefix="/users")
