@@ -120,14 +120,26 @@ class BotRuntime:
         self.dp = create_dispatcher()
         me = await self.bot.get_me()
         logger.info("Bot authorized as @%s (webhook mode)", me.username)
+        self._register_observers()
         await set_bot_commands(self.bot)
-        if settings.webhook_url:
+        webhook_url = settings.webhook_url
+        if not webhook_url:
+            # Railway injects the public domain automatically.
+            import os
+
+            domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "")
+            if domain:
+                webhook_url = f"https://{domain}"
+        if webhook_url:
             await self.bot.set_webhook(
-                url=f"{settings.webhook_url.rstrip('/')}/webhook/{settings.webhook_secret}",
+                url=f"{webhook_url.rstrip('/')}/webhook/{settings.webhook_secret}",
                 drop_pending_updates=False,
+                allowed_updates=["message", "callback_query"],
                 secret_token=settings.webhook_secret or None,
             )
-            logger.info("Webhook registered at %s", settings.webhook_url)
+            logger.info("Webhook registered at %s", webhook_url)
+        else:
+            logger.warning("webhook_mode_without_url - set WEBHOOK_URL or RAILWAY_PUBLIC_DOMAIN")
 
     async def shutdown(self) -> None:
         if self.polling_task:
