@@ -92,8 +92,8 @@ def not_member() -> str:
     return (
         "❌ <b>Not Verified Yet</b>\n\n"
         "You have not joined the private channel.\n\n"
-        "1️⃣ Tap <b>Join Private Channel</b>\n"
-        "2️⃣ Press <b>I've Joined — Verify</b>"
+        f"{pe('num1', '1️⃣')} Tap <b>Join Private Channel</b>\n"
+        f"{pe('num2', '2️⃣')} Press <b>I've Joined — Verify</b>"
     )
 
 
@@ -205,11 +205,11 @@ def referral_text(
         f"{DIV}\n\n"
         f"{pe('star', '⭐')} <b>{reward} successful referral = {reward} point{'s' if reward != 1 else ''}</b>\n\n"
         "<b>How it works:</b>\n"
-        "1️⃣ Copy your referral link\n"
-        "2️⃣ Share it with friends\n"
-        "3️⃣ They start the bot\n"
-        "4️⃣ They complete verification\n"
-        f"5️⃣ You get the points {pe('party', '🎉')}\n"
+        f"{pe('num1', '1️⃣')} Copy your referral link\n"
+        f"{pe('num2', '2️⃣')} Share it with friends\n"
+        f"{pe('num3', '3️⃣')} They start the bot\n"
+        f"{pe('num4', '4️⃣')} They complete verification\n"
+        f"{pe('num5', '5️⃣')} You get the points {pe('party', '🎉')}\n"
         f"{DIV}\n"
         f"{pe('people', '👥')} Your referrals: <b>{referral_count}</b>\n"
         f"{pe('star', '⭐')} Your points: <b>{points}</b>\n"

@@ -71,7 +71,7 @@ async def _send_howto(chat_id: int, session, bot) -> None:
             await bot.send_message(chat_id, howto_text)
     else:
         await bot.send_message(chat_id, howto_text)
-    await bot.send_message(chat_id, "👇 Use the menu below:", reply_markup=after_content_keyboard())
+    await bot.send_message(chat_id, f"{texts.pe('point_down', '👇')} Use the menu below:", reply_markup=after_content_keyboard())
 
 
 async def _send_profile(target_message: Message, session, db_user) -> None:
@@ -219,7 +219,7 @@ async def cb_menu_item(callback: CallbackQuery, session, db_user, bot) -> None:
     if content is not None:
         delivered = await deliver_content(bot, message.chat.id, content)
         if delivered is not None:
-            await message.answer("👇 Where to next?", reply_markup=after_content_keyboard())
+            await message.answer(f"{texts.pe('point_down', '👇')} Where to next?", reply_markup=after_content_keyboard())
         await callback.answer()
         return
 
