@@ -52,9 +52,25 @@ class BotRuntime:
         await self.bot.delete_webhook(drop_pending_updates=False)
         await set_bot_commands(self.bot)
         self._register_observers()
-        self.polling_task = asyncio.create_task(self.dp.start_polling(self.bot))
+        self.polling_task = asyncio.create_task(self._polling_supervisor())
         self.polling_task.add_done_callback(self._on_polling_done)
         logger.info("Polling task started")
+
+    async def _polling_supervisor(self) -> None:
+        """Keep polling alive: if another bot instance steals getUpdates (409),
+        wait and retry so we take over as soon as it stops."""
+        while True:
+            try:
+                await self.dp.start_polling(self.bot)
+                logger.info("polling_loop_exited_cleanly")
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self.poll_error = f"{type(exc).__name__}: {exc}"
+                self.recent_errors.append(self.poll_error)
+                logger.error("polling_loop_error: %s - retrying in 5s", self.poll_error)
+                await asyncio.sleep(5)
 
     def _register_observers(self) -> None:
         """Log every incoming update and every handler error."""
