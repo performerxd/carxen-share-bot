@@ -222,6 +222,36 @@ async def botinfo():
     }
 
 
+@app.get("/botselftest", include_in_schema=False)
+async def botselftest():
+    """Raw Telegram API probe: who am I, is a webhook set, what does getUpdates return."""
+    if runtime.bot is None:
+        return {"error": "bot not initialized", "poll_error": runtime.poll_error}
+    out: dict = {}
+    try:
+        me = await runtime.bot.get_me()
+        out["me"] = {"id": me.id, "username": me.username}
+    except Exception as exc:
+        out["me"] = {"error": f"{type(exc).__name__}: {exc}"}
+    try:
+        wi = await runtime.bot.get_webhook_info()
+        out["webhook_url"] = wi.url or ""
+    except Exception as exc:
+        out["webhook_url"] = f"error: {type(exc).__name__}: {exc}"
+    try:
+        # Non-blocking peek at what Telegram is holding for this token.
+        updates = await runtime.bot.get_updates(offset=None, timeout=0)
+        out["get_updates"] = {
+            "count": len(updates),
+            "update_ids": [u.update_id for u in updates][:10],
+            "kinds": [type(u).__name__ for u in updates][:10],
+        }
+    except Exception as exc:
+        out["get_updates"] = {"error": f"{type(exc).__name__}: {exc}"}
+    out["updates_received_by_dispatcher"] = runtime.updates_received
+    return out
+
+
 @app.post("/webhook/{secret}", include_in_schema=False)
 async def telegram_webhook(secret: str, request: Request):
     if settings.bot_mode != "webhook":
