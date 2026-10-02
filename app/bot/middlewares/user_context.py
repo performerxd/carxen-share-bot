@@ -8,7 +8,13 @@ from aiogram.types import TelegramObject
 from app.core.config import settings
 from app.core.logging_config import get_logger
 from app.bot import texts
-from app.services.settings_service import KEY_MAINTENANCE, get_setting
+from app.bot.keyboards.inline import channel_join_keyboard
+from app.services.settings_service import (
+    KEY_JOIN_MEDIA_FILE_ID,
+    KEY_MAINTENANCE,
+    get_channels,
+    get_setting,
+)
 from app.services.user_service import register_or_update
 
 logger = get_logger(__name__)
@@ -108,7 +114,6 @@ class UserContextMiddleware(BaseMiddleware):
                             pass
                     return None
                 from app.bot.media import send_media
-                from app.services.settings_service import KEY_JOIN_MEDIA_FILE_ID, get_setting
 
                 join_media = await get_setting(session, KEY_JOIN_MEDIA_FILE_ID, "")
                 if join_media and await send_media(event.bot, event.chat.id, join_media, caption=text, reply_markup=keyboard):
