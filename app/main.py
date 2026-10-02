@@ -303,19 +303,29 @@ async def botping(user_id: int, text: str = "PING - reply /start to this chat"):
 
 @app.post("/webhook/{secret}", include_in_schema=False)
 async def telegram_webhook(secret: str, request: Request):
-    if settings.bot_mode != "webhook":
-        raise HTTPException(status_code=404)
+    import traceback as _tb
+
     if secret != settings.webhook_secret:
         logger.warning("webhook_rejected_bad_secret")
         raise HTTPException(status_code=403)
     if runtime.bot is None or runtime.dp is None:
         raise HTTPException(status_code=503)
-    from aiogram.types import Update
+    try:
+        from aiogram.types import Update
 
-    data = await request.json()
-    update = Update.model_validate(data, context={"bot": runtime.bot})
-    await runtime.dp.feed_update(runtime.bot, update)
-    return {"ok": True}
+        data = await request.json()
+        runtime.updates_received += 1
+        runtime.last_update_at = __import__("time").time()
+        update = Update.model_validate(data, context={"bot": runtime.bot})
+        await runtime.dp.feed_update(runtime.bot, update)
+        return {"ok": True}
+    except Exception:
+        text = _tb.format_exc()[-800:]
+        runtime.recent_errors.append(text)
+        logger.error("webhook_update_failed: %s", text)
+        # Always 200 so Telegram does not retry-storm; the error is recorded
+        # above for /botinfo diagnostics.
+        return {"ok": True}
 
 
 def run() -> None:
