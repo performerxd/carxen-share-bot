@@ -231,6 +231,7 @@ async def botinfo():
             webhook_info = {
                 "url": wi.url or "",
                 "pending_update_count": wi.pending_update_count,
+                "allowed_updates": wi.allowed_updates or [],
                 "last_error_date": (
                     wi.last_error_date.isoformat() if wi.last_error_date else None
                 ),
