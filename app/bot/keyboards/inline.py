@@ -1,15 +1,9 @@
-"""Inline keyboards. Menu/content keyboards are generated dynamically from the database.
-
-Bot API 9.4: buttons support `style` (primary=blue, success=green, danger=red)
-and `icon_custom_emoji_id` (animated Premium emoji icon, shown when the bot
-owner has Telegram Premium or a purchased username).
-"""
+"""Inline keyboards. Menu/content keyboards are generated dynamically from the database."""
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app.core.config import settings
 from app.database.models import MenuItem, User
 
-from app.bot import texts
 from app.bot.keyboards.reply import BTN_MAIN_MENU
 
 CB_VERIFY = "verify"
@@ -25,14 +19,8 @@ CB_BACK_CONTENT = "back_content"
 
 
 def _btn(text: str, *, style: str | None = None, icon: str | None = None, **kwargs) -> InlineKeyboardButton:
-    """Button with Bot API 9.4 styling; icon = premium-emoji map key."""
-    icon_id = texts.icon(icon) if icon else None
-    return InlineKeyboardButton(
-        text=text,
-        style=style,
-        icon_custom_emoji_id=icon_id,
-        **kwargs,
-    )
+    """Plain button — style/icon kwargs are accepted but ignored (color styling removed)."""
+    return InlineKeyboardButton(text=text, **kwargs)
 
 
 def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardMarkup:
