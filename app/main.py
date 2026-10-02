@@ -301,6 +301,26 @@ async def botping(user_id: int, text: str = "PING - reply /start to this chat"):
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
+@app.get("/botchannels", include_in_schema=False)
+async def botchannels(user_id: int = 0):
+    """Diagnostic: show required channel config + live membership check result."""
+    if runtime.bot is None:
+        return {"error": "bot not initialized"}
+    from app.database.session import session_factory
+    from app.services.settings_service import get_channels
+    from app.services.verification_service import get_missing_channels
+
+    out: dict = {}
+    async with session_factory() as session:
+        channels = await get_channels(session)
+    out["configured_channels"] = channels
+    if user_id:
+        missing, broken = await get_missing_channels(runtime.bot, user_id, channels)
+        out["missing_for_user"] = [c.get("id") for c in missing]
+        out["broken"] = broken
+    return out
+
+
 @app.post("/webhook/{secret}", include_in_schema=False)
 async def telegram_webhook(secret: str, request: Request):
     import traceback as _tb
