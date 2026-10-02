@@ -277,6 +277,18 @@ async def botselftest():
     return out
 
 
+@app.get("/botping", include_in_schema=False)
+async def botping(user_id: int, text: str = "PING - reply /start to this chat"):
+    """Temporary debug: make the bot send a message to a user directly."""
+    if runtime.bot is None:
+        return {"error": "bot not initialized"}
+    try:
+        msg = await runtime.bot.send_message(user_id, f"🔧 {text}")
+        return {"ok": True, "message_id": msg.message_id, "chat_id": msg.chat.id}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
 @app.post("/webhook/{secret}", include_in_schema=False)
 async def telegram_webhook(secret: str, request: Request):
     if settings.bot_mode != "webhook":
