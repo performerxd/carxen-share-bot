@@ -7,6 +7,7 @@
 process (webhook mode). Set WEBAPP_PORT=0 for a polling-only process.
 """
 import asyncio
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -38,6 +39,8 @@ class BotRuntime:
         self.polling_task: asyncio.Task | None = None
         self.last_update_at: float | None = None
         self.poll_error: str | None = None
+        self.updates_received = 0
+        self.recent_errors: deque[str] = deque(maxlen=20)
 
     async def start_polling(self) -> None:
         from app.bot.loader import create_bot, create_dispatcher, set_bot_commands
@@ -62,6 +65,7 @@ class BotRuntime:
         @dp.update.outer_middleware
         async def _touch(handler, event, data):
             self.last_update_at = _time.time()
+            self.updates_received += 1
             logger.info("update_received id=%s", getattr(event, "update_id", "?"))
             return await handler(event, data)
 
@@ -70,9 +74,11 @@ class BotRuntime:
             import traceback
 
             exc = exc_info[1] if exc_info else None
-            logger.error("update_failed: %s", "".join(
+            text = "".join(
                 traceback.format_exception(type(exc), exc, exc.__traceback__) if exc else "?"
-            ))
+            )
+            self.recent_errors.append(text[-800:])
+            logger.error("update_failed: %s", text)
             return True
 
     def _on_polling_done(self, task: asyncio.Task) -> None:
@@ -81,6 +87,7 @@ class BotRuntime:
         exc = task.exception()
         if exc is not None:
             self.poll_error = f"{type(exc).__name__}: {exc}"
+            self.recent_errors.append(self.poll_error)
             logger.error("polling_task_died: %s", self.poll_error)
         else:
             logger.info("polling_task_exited")
@@ -183,16 +190,35 @@ async def botinfo():
     import time
 
     task_alive = runtime.polling_task is not None and not runtime.polling_task.done()
+
+    webhook_info: dict | None = None
+    if runtime.bot is not None:
+        try:
+            wi = await runtime.bot.get_webhook_info()
+            webhook_info = {
+                "url": wi.url or "",
+                "pending_update_count": wi.pending_update_count,
+                "last_error_date": (
+                    wi.last_error_date.isoformat() if wi.last_error_date else None
+                ),
+                "last_error_message": wi.last_error_message or "",
+            }
+        except Exception as exc:
+            webhook_info = {"error": f"{type(exc).__name__}: {exc}"}
+
     return {
         "mode": settings.bot_mode,
         "bot_token_configured": bool(settings.bot_token),
         "bot_initialized": runtime.bot is not None,
         "dispatcher_initialized": runtime.dp is not None,
         "polling_task_alive": task_alive,
+        "updates_received": runtime.updates_received,
         "last_update_seconds_ago": (
             round(time.time() - runtime.last_update_at) if runtime.last_update_at else None
         ),
         "poll_error": runtime.poll_error,
+        "webhook_info": webhook_info,
+        "recent_errors": list(runtime.recent_errors)[-5:],
     }
 
 
