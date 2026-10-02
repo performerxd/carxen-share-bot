@@ -141,9 +141,11 @@ async def lifespan(app: FastAPI):
                 await runtime.start_webhook()
             else:
                 await runtime.start_polling()
-        except Exception:
+        except Exception as exc:
+            runtime.poll_error = f"startup: {type(exc).__name__}: {exc}"
             logger.exception("bot_startup_failed")
     else:
+        runtime.poll_error = "startup: BOT_TOKEN not configured"
         logger.warning("BOT_TOKEN not configured - running web admin only")
     yield
     await runtime.shutdown()
