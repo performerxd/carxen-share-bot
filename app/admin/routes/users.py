@@ -1,15 +1,21 @@
 """User management."""
+import asyncio
+import logging
+
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 
 from app.admin.auth import AdminSession, check_csrf
 from app.admin.deps import audit, flash_from_request, page_params, redirect_with_flash, render
+from app.database.models import User
 from app.database.repositories.points import PointRepository
 from app.database.repositories.referrals import ReferralRepository
 from app.database.repositories.users import UserRepository
 from app.database.session import session_factory
 from app.services.audit_service import AuditService
 from app.services.points_service import PointsService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users")
 
@@ -158,3 +164,94 @@ async def delete_user(user_id: int, request: Request, admin_session: AdminSessio
             target_id=str(telegram_id),
         )
     return redirect_with_flash("/users", f"User {telegram_id} deleted.")
+
+
+@router.post("/{user_id}/remind")
+async def remind_user(user_id: int, request: Request, admin_session: AdminSession):
+    """DM the channel-join screen to one user so they rejoin and verify."""
+    import asyncio
+
+    await check_csrf(request, admin_session)
+    from app.bot import texts
+    from app.bot.keyboards.inline import channel_join_keyboard
+    from app.main import runtime
+    from app.services.settings_service import KEY_BOT_NAME, get_channels, get_setting
+
+    if runtime.bot is None:
+        return redirect_with_flash(f"/users/{user_id}", "Bot is not running.", "error")
+    async with session_factory() as session:
+        user = await UserRepository(session).get_by_id(user_id)
+        if user is None:
+            return redirect_with_flash("/users", "User not found.", "error")
+        channels = await get_channels(session)
+        bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
+        text = texts.welcome_unverified(bot_name, channels)
+        keyboard = channel_join_keyboard(channels)
+        telegram_id = user.telegram_id
+    try:
+        await runtime.bot.send_message(
+            telegram_id, text, reply_markup=keyboard, disable_web_page_preview=True
+        )
+    except Exception as exc:
+        logger.warning(
+            "join_reminder_failed user_tg=%s error=%s", telegram_id, type(exc).__name__
+        )
+        return redirect_with_flash(
+            f"/users/{user_id}",
+            "Could not deliver — the user may have blocked the bot or never started it.",
+            "error",
+        )
+    await audit(
+        "user_join_reminder",
+        admin_session,
+        target_type="user",
+        target_id=str(telegram_id),
+    )
+    return redirect_with_flash(f"/users/{user_id}", "Join reminder sent.")
+
+
+@router.post("/remind-unverified")
+async def remind_unverified(request: Request, admin_session: AdminSession):
+    """Bulk DM the channel-join screen to every unverified, unblocked user."""
+    await check_csrf(request, admin_session)
+    from sqlalchemy import select
+
+    from app.bot import texts
+    from app.bot.keyboards.inline import channel_join_keyboard
+    from app.main import runtime
+    from app.services.settings_service import KEY_BOT_NAME, get_channels, get_setting
+
+    if runtime.bot is None:
+        return redirect_with_flash("/users", "Bot is not running.", "error")
+    async with session_factory() as session:
+        channels = await get_channels(session)
+        bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
+        text = texts.welcome_unverified(bot_name, channels)
+        keyboard = channel_join_keyboard(channels)
+        rows = await session.execute(
+            select(User.telegram_id).where(
+                User.is_verified.is_(False),
+                User.is_blocked.is_(False),
+            )
+        )
+        ids = [r[0] for r in rows.all()]
+
+    sent = failed = 0
+    for tid in ids:
+        try:
+            await runtime.bot.send_message(
+                tid, text, reply_markup=keyboard, disable_web_page_preview=True
+            )
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.06)  # ~15 msg/s, safely under Telegram limits
+    await audit(
+        "users_join_reminder_bulk",
+        admin_session,
+        target_type="user",
+        detail=f"sent={sent} failed={failed}",
+    )
+    return redirect_with_flash(
+        "/users", f"Join reminder sent to {sent} users ({failed} failed)."
+    )

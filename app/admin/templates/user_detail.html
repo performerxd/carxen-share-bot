@@ -18,6 +18,10 @@
       <tr><th>Referred by</th><td>{% if user.referred_by_id %}<a href="/admin/users/{{ user.referred_by_id }}">user #{{ user.referred_by_id }}</a>{% else %}—{% endif %}</td></tr>
     </table>
     <div class="inline-form" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <form method="post" action="/admin/users/{{ user.id }}/remind" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary">📣 Send join reminder</button>
+      </form>
       <form method="post" action="/admin/users/{{ user.id }}/block" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="blocked" value="{{ '0' if user.is_blocked else '1' }}">

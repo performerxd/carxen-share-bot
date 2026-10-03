@@ -7,6 +7,11 @@
   <input type="text" name="q" value="{{ query }}" placeholder="Search by ID, username or name">
   <button type="submit" class="btn">Search</button>
 </form>
+<form method="post" action="/admin/users/remind-unverified" class="toolbar"
+      onsubmit="return confirm('Send a channel-join reminder DM to every unverified user?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="btn btn-primary">📣 Send join reminder to all unverified users</button>
+</form>
 {% if users %}
 <div class="table-wrap">
 <table>
