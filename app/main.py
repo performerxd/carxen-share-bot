@@ -319,6 +319,15 @@ async def botchannels(user_id: int = 0):
         missing, broken = await get_missing_channels(runtime.bot, user_id, channels)
         out["missing_for_user"] = [c.get("id") for c in missing]
         out["broken"] = broken
+        from app.database.models import User as DbUser
+        from sqlalchemy import select
+
+        row = (
+            await session.execute(select(DbUser).where(DbUser.telegram_id == user_id))
+        ).scalar_one_or_none()
+        out["is_verified_in_db"] = bool(row and row.is_verified)
+        out["is_blocked"] = bool(row and row.is_blocked)
+        out["gate_will_block"] = bool(row and row.is_verified) and bool(missing or broken)
     return out
 
 
