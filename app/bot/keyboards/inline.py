@@ -28,13 +28,13 @@ def channel_join_keyboard(channels: list[dict] | None = None) -> InlineKeyboardM
     rows: list[list[InlineKeyboardButton]] = []
     for ch in channels or []:
         if ch.get("link"):
-            label = f"✈️ Join {ch.get('name') or 'Channel'}"
+            label = f"Join {ch.get('name') or 'Channel'}"
             rows.append([InlineKeyboardButton(text=label, url=ch["link"])])
     if not rows and settings.private_channel_invite_link:
         rows.append(
-            [InlineKeyboardButton(text="🔐 Join Private Channel", url=settings.private_channel_invite_link)]
+            [InlineKeyboardButton(text="Join Private Channel", url=settings.private_channel_invite_link)]
         )
-    rows.append([_btn("✅ I've Joined — Verify", style="success", callback_data=CB_VERIFY)])
+    rows.append([_btn("I've Joined — Verify", style="success", callback_data=CB_VERIFY)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

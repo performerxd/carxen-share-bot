@@ -71,19 +71,19 @@ def welcome_unverified(bot_name: str, channels: list[dict] | None = None) -> str
     optional = [c for c in (channels or []) if not c.get("force", True)]
     lines: list[str] = []
     for c in forced:
-        lines.append(f"  {pe('spark', SPARK)} {c.get('name') or 'Private Channel'}")
+        lines.append(f"  • {c.get('name') or 'Private Channel'}")
     for c in optional:
-        lines.append(f"  {pe('spark', SPARK)} {c.get('name') or 'Community'}")
+        lines.append(f"  • {c.get('name') or 'Community'}")
     channel_block = ("\n<b>Join our channels:</b>\n" + "\n".join(lines) + "\n") if lines else "\n"
     return (
         f"<i>Welcome to {bot_name}. This bot gives you premium access, "
-        f"locked content and rewards.</i> {pe('diamond', DIAMOND)}\n"
+        f"locked content and rewards.</i>\n"
         f"{DIV}\n"
-        f"▍<i>[ 🔐 ] Join the channels to unlock the bot</i> {pe('rocket', '✈️')}\n"
+        f"▍<i>Join the channels to unlock the bot</i>\n"
         f"{DIV}\n"
         f"{channel_block}\n"
-        f"{pe('spark', SPARK)} Join using the buttons below\n"
-        f"{pe('spark', SPARK)} Then tap <b>✅ I've Joined — Verify</b>\n\n"
+        "• Join using the buttons below\n"
+        "• Then tap <b>I've Joined — Verify</b>\n\n"
         f"<i>Verification takes one tap and unlocks everything.</i>"
     )
 

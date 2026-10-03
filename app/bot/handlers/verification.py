@@ -49,6 +49,31 @@ async def cb_verify(callback: CallbackQuery, session, db_user, bot: Bot) -> None
 
 _MEMBER_STATUSES = {"member", "administrator", "creator"}
 
+# Cache: configured channel id string -> numeric Telegram chat id.
+# Leave events always arrive with the numeric id, but channels may be
+# configured as @usernames, so we resolve them once and remember.
+_numeric_ids: dict[str, int] = {}
+
+
+async def _find_channel(bot: Bot, channels: list[dict], chat_id: int) -> dict | None:
+    """Match an incoming numeric chat id against the configured channels."""
+    direct = next((c for c in channels if str(c.get("id")) == str(chat_id)), None)
+    if direct:
+        return direct
+    for c in channels:
+        cid = str(c.get("id", ""))
+        if not cid.startswith("@"):
+            continue
+        if cid not in _numeric_ids:
+            try:
+                chat = await bot.get_chat(cid)
+                _numeric_ids[cid] = chat.id
+            except Exception:
+                continue
+        if _numeric_ids.get(cid) == chat_id:
+            return c
+    return None
+
 
 @router.chat_member()
 async def on_chat_member(update: ChatMemberUpdated, session) -> None:
@@ -56,6 +81,7 @@ async def on_chat_member(update: ChatMemberUpdated, session) -> None:
     DM them immediately to rejoin instead of waiting for their next action."""
     from app.bot.middlewares.user_context import _membership_cache
 
+    bot = update.get_bot()
     chat_id = update.chat.id
     old_status = getattr(update.old_chat_member, "status", "")
     new_status = getattr(update.new_chat_member, "status", "")
@@ -69,22 +95,20 @@ async def on_chat_member(update: ChatMemberUpdated, session) -> None:
         return
 
     channels = await get_channels(session)
-    # Channel IDs may be numeric (-100...) or @usernames — compare as strings.
-    required_ids = {str(c["id"]) for c in channels if c.get("force", True) and c.get("id")}
-    if str(chat_id) not in required_ids:
+    required = [c for c in channels if c.get("force", True) and c.get("id")]
+    left_channel = await _find_channel(bot, required, chat_id)
+    if left_channel is None:
         return
 
     # Their membership state changed — drop the cached result.
     _membership_cache.pop(user_tg, None)
 
-    left_channel = next((c for c in channels if str(c.get("id")) == str(chat_id)), None)
-    name = (left_channel or {}).get("name") or "our private channel"
     logger.info("member_left_required_channel user_tg=%s channel=%s", user_tg, chat_id)
 
     try:
-        await update.get_bot().send_message(
+        await bot.send_message(
             user_tg,
-            texts.rejoin_required([left_channel or {"name": name, "force": True}]),
+            texts.rejoin_required([left_channel]),
             reply_markup=channel_join_keyboard(channels),
             disable_web_page_preview=True,
         )
