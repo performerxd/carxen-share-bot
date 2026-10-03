@@ -26,9 +26,18 @@ _PREMIUM_EMOJI: dict[str, str] = {}
 
 
 def configure_premium_emoji(mapping: dict[str, str]) -> None:
-    """Set the active custom-emoji ID map (name -> emoji id)."""
+    """Set the active custom-emoji ID map (name -> emoji id).
+
+    IDs must be numeric; malformed entries are dropped so one bad paste
+    cannot poison every outgoing message.
+    """
     global _PREMIUM_EMOJI
-    _PREMIUM_EMOJI = {str(k): str(v) for k, v in (mapping or {}).items() if v}
+    clean: dict[str, str] = {}
+    for k, v in (mapping or {}).items():
+        v = str(v).strip().strip('"').strip("'")
+        if v.isdigit():
+            clean[str(k)] = v
+    _PREMIUM_EMOJI = clean
 
 
 def pe(name: str, fallback: str) -> str:

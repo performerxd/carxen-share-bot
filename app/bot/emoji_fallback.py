@@ -24,7 +24,7 @@ logger = get_logger(__name__)
 
 _TG_EMOJI_RE = re.compile(r"<tg-emoji[^>]*>(.*?)</tg-emoji>", re.DOTALL)
 
-_MARKERS = ("emoji", "custom emoji", "premium")
+_MARKERS = ("emoji", "custom emoji", "premium", "entity")
 
 
 def _looks_like_emoji_rejection(message: str) -> bool:
