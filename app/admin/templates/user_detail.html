@@ -17,12 +17,31 @@
       <tr><th>Last activity</th><td>{{ user.last_activity_at.strftime('%d %B %Y, %H:%M') if user.last_activity_at }}</td></tr>
       <tr><th>Referred by</th><td>{% if user.referred_by_id %}<a href="/admin/users/{{ user.referred_by_id }}">user #{{ user.referred_by_id }}</a>{% else %}—{% endif %}</td></tr>
     </table>
-    <form method="post" action="/admin/users/{{ user.id }}/block" class="inline-form">
+    <div class="inline-form" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <form method="post" action="/admin/users/{{ user.id }}/block" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="blocked" value="{{ '0' if user.is_blocked else '1' }}">
+        <button type="submit" class="btn {{ 'btn-success' if user.is_blocked else 'btn-danger' }}">
+          {{ 'Unblock user' if user.is_blocked else 'Block user' }}
+        </button>
+      </form>
+      <form method="post" action="/admin/users/{{ user.id }}/verify" class="inline-form"
+            onsubmit="return confirm('{{ 'Mark this user as verified?' if not user.is_verified else 'Remove verification? The user will have to verify again in the bot.' }}')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="verified" value="{{ '1' if not user.is_verified else '0' }}">
+        <button type="submit" class="btn {{ 'btn-success' if not user.is_verified else 'btn-secondary' }}">
+          {{ 'Mark verified' if not user.is_verified else 'Remove verification' }}
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Danger zone</h2>
+    <p class="muted small">Deleting removes the user permanently along with their referrals, point transactions and support tickets. This cannot be undone.</p>
+    <form method="post" action="/admin/users/{{ user.id }}/delete" class="inline-form"
+          onsubmit="return confirm('Permanently delete this user and all related data?')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" name="blocked" value="{{ '0' if user.is_blocked else '1' }}">
-      <button type="submit" class="btn {{ 'btn-success' if user.is_blocked else 'btn-danger' }}">
-        {{ 'Unblock user' if user.is_blocked else 'Block user' }}
-      </button>
+      <button type="submit" class="btn btn-danger">🗑 Delete user</button>
     </form>
   </div>
   <div class="panel">

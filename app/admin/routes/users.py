@@ -117,3 +117,44 @@ async def toggle_block(user_id: int, request: Request, admin_session: AdminSessi
                 target_id=str(user.telegram_id),
             )
     return redirect_with_flash(f"/users/{user_id}", "User updated.")
+
+
+@router.post("/{user_id}/verify")
+async def toggle_verified(user_id: int, request: Request, admin_session: AdminSession):
+    await check_csrf(request, admin_session)
+    form = await request.form()
+    verified = str(form.get("verified", "")) == "1"
+    async with session_factory() as session:
+        user = await UserRepository(session).get_by_id(user_id)
+        if user is not None:
+            await UserRepository(session).set_verified_flag(user, verified)
+            await session.commit()
+            await audit(
+                "user_verify" if verified else "user_unverify",
+                admin_session,
+                target_type="user",
+                target_id=str(user.telegram_id),
+            )
+    return redirect_with_flash(
+        f"/users/{user_id}",
+        "User marked verified." if verified else "Verification removed — user must verify again in the bot.",
+    )
+
+
+@router.post("/{user_id}/delete")
+async def delete_user(user_id: int, request: Request, admin_session: AdminSession):
+    await check_csrf(request, admin_session)
+    async with session_factory() as session:
+        user = await UserRepository(session).get_by_id(user_id)
+        if user is None:
+            return redirect_with_flash("/users", "User not found.", "error")
+        telegram_id = user.telegram_id
+        await UserRepository(session).delete(user)
+        await session.commit()
+        await audit(
+            "user_delete",
+            admin_session,
+            target_type="user",
+            target_id=str(telegram_id),
+        )
+    return redirect_with_flash("/users", f"User {telegram_id} deleted.")

@@ -56,6 +56,15 @@ class UserRepository:
         user.is_verified = True
         await self.session.flush()
 
+    async def set_verified_flag(self, user: User, verified: bool) -> None:
+        user.is_verified = verified
+        await self.session.flush()
+
+    async def delete(self, user: User) -> None:
+        """Delete a user; referrals/transactions/tickets cascade at DB level."""
+        await self.session.delete(user)
+        await self.session.flush()
+
     async def set_blocked(self, user: User, blocked: bool) -> None:
         user.is_blocked = blocked
         await self.session.flush()
