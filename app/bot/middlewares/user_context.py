@@ -30,8 +30,10 @@ _emoji_cache: tuple[bool, float] = (False, 0.0)
 _EMOJI_TTL = 60.0
 
 # Per-user channel membership cache: telegram_id -> (is_member_everywhere, ts)
+# TTL is 0: every feature click re-verifies membership live, so leaving a
+# channel blocks access immediately on the very next tap.
 _membership_cache: dict[int, tuple[bool, float]] = {}
-_MEMBERSHIP_TTL = 60.0
+_MEMBERSHIP_TTL = 0.0
 
 
 async def _membership_ok(session, bot, telegram_id: int) -> tuple[bool, list[str]]:
@@ -117,14 +119,20 @@ class UserContextMiddleware(BaseMiddleware):
                 text = texts.rejoin_required([c for c in channels if c.get("force", True)])
                 keyboard = channel_join_keyboard(channels)
                 if isinstance(event, CallbackQuery):
+                    # Replace whatever they clicked with the join screen.
                     if event.message:
                         try:
-                            await event.answer(
-                                "🔐 You left a required channel — rejoin to continue.",
-                                show_alert=True,
+                            await event.message.edit_text(
+                                text,
+                                reply_markup=keyboard,
+                                disable_web_page_preview=True,
                             )
                         except Exception:
                             pass
+                    try:
+                        await event.answer("You left a required channel — rejoin to continue.")
+                    except Exception:
+                        pass
                     return None
                 from app.bot.media import send_media
 
