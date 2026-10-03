@@ -36,11 +36,18 @@ def _scrub_markup(markup) -> None:
     """Remove icon_custom_emoji_id from every button of a keyboard."""
     if markup is None:
         return
-    if isinstance(markup, (InlineKeyboardMarkup, ReplyKeyboardMarkup)):
-        for row in markup.keyboard:
+    if not isinstance(markup, (InlineKeyboardMarkup, ReplyKeyboardMarkup)):
+        return
+    try:
+        keyboard = getattr(markup, "keyboard", None)
+        if not keyboard:
+            return
+        for row in keyboard:
             for btn in row:
                 if getattr(btn, "icon_custom_emoji_id", None) is not None:
                     btn.icon_custom_emoji_id = None
+    except Exception:  # never let the fallback itself break the send
+        logger.exception("scrub_markup_failed")
 
 
 def _scrub_method(method: TelegramMethod) -> None:
