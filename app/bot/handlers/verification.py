@@ -76,12 +76,11 @@ async def _find_channel(bot: Bot, channels: list[dict], chat_id: int) -> dict | 
 
 
 @router.chat_member()
-async def on_chat_member(update: ChatMemberUpdated, session) -> None:
+async def on_chat_member(update: ChatMemberUpdated, session, bot: Bot) -> None:
     """Instant force-join: when a verified user leaves a required channel,
     DM them immediately to rejoin instead of waiting for their next action."""
     from app.bot.middlewares.user_context import _membership_cache
 
-    bot = update.get_bot()
     chat_id = update.chat.id
     old_status = getattr(update.old_chat_member, "status", "")
     new_status = getattr(update.new_chat_member, "status", "")
