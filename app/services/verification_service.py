@@ -1,7 +1,13 @@
 """Private-channel verification logic. Membership is always checked via the Telegram API."""
+import asyncio
 import enum
 
 from aiogram import Bot
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramRetryAfter,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging_config import get_logger
@@ -13,6 +19,9 @@ from app.services.settings_service import get_channels
 logger = get_logger(__name__)
 
 _MEMBER_STATUSES = {"member", "administrator", "creator"}
+
+# Telegram errors that DEFINITIVELY mean "this user is not a member".
+_NONMEMBER_MARKERS = ("participant id invalid", "participant not found", "user not found")
 
 
 class MembershipStatus(str, enum.Enum):
@@ -33,34 +42,77 @@ class VerificationOutcome:
         return self.status == MembershipStatus.MEMBER
 
 
+async def _get_member_status(bot: Bot, chat_id, user_id: int) -> MembershipStatus:
+    """Definitive membership check with one retry on transient failures.
+
+    - MEMBER: Telegram returned a member-like status.
+    - NOT_MEMBER: status left/kicked, or Telegram explicitly says the user is
+      not a participant. These are authoritative and safe to gate on.
+    - CANNOT_CHECK: rate limits, timeouts, broken channel config. Never gate
+      on these — failing open avoids random pauses from API hiccups.
+    """
+    for attempt in range(2):
+        try:
+            member = await bot.get_chat_member(chat_id=chat_id, user_id=user_id)
+            status = getattr(member, "status", "")
+            return (
+                MembershipStatus.MEMBER
+                if status in _MEMBER_STATUSES
+                else MembershipStatus.NOT_MEMBER
+            )
+        except TelegramRetryAfter as exc:
+            if attempt == 0:
+                await asyncio.sleep(min(exc.retry_after, 5) + 0.2)
+                continue
+            logger.warning("membership_rate_limited channel=%s", chat_id)
+            return MembershipStatus.CANNOT_CHECK
+        except (TelegramBadRequest, TelegramForbiddenError) as exc:
+            msg = str(exc).lower()
+            if any(m in msg for m in _NONMEMBER_MARKERS):
+                return MembershipStatus.NOT_MEMBER
+            logger.warning(
+                "membership_check_failed channel=%s error=%s detail=%s",
+                chat_id,
+                type(exc).__name__,
+                str(exc)[:160],
+            )
+            return MembershipStatus.CANNOT_CHECK
+        except Exception as exc:
+            if attempt == 0:
+                await asyncio.sleep(0.4)
+                continue
+            logger.warning(
+                "membership_check_failed channel=%s error=%s detail=%s",
+                chat_id,
+                type(exc).__name__,
+                str(exc)[:160],
+            )
+            return MembershipStatus.CANNOT_CHECK
+    return MembershipStatus.CANNOT_CHECK
+
+
 async def get_missing_channels(
     bot: Bot, telegram_id: int, channels: list[dict]
 ) -> tuple[list[dict], list[str]]:
-    """Check every forced channel; return (missing, broken) channel names.
+    """Check every forced channel; return (definitely_missing, cannot_check).
 
-    Channels the bot cannot check (bad ID / no admin rights) are reported in
-    `broken` and never block users — they are logged for the admin instead.
+    definitely_missing: channels where Telegram authoritatively reports the
+    user is not a member — safe to gate on.
+    cannot_check: channels the bot could not check (rate limit, timeout,
+    broken config) — logged for the admin; the continuous gate must NOT
+    pause users based on these.
     """
     missing: list[dict] = []
-    broken: list[str] = []
+    cannot_check: list[str] = []
     for ch in channels:
         if not ch.get("force", True) or not ch.get("id"):
             continue
-        try:
-            member = await bot.get_chat_member(chat_id=ch["id"], user_id=telegram_id)
-            status = getattr(member, "status", "")
-            if status not in _MEMBER_STATUSES:
-                missing.append(ch)
-        except Exception as exc:
-            logger.warning(
-                "membership_check_failed user_tg=%s channel=%s error=%s detail=%s",
-                telegram_id,
-                ch["id"],
-                type(exc).__name__,
-                str(exc)[:200],
-            )
-            broken.append(f"{ch.get('name') or ch['id']}: {str(exc)[:120]}")
-    return missing, broken
+        status = await _get_member_status(bot, ch["id"], telegram_id)
+        if status is MembershipStatus.NOT_MEMBER:
+            missing.append(ch)
+        elif status is MembershipStatus.CANNOT_CHECK:
+            cannot_check.append(str(ch.get("name") or ch["id"]))
+    return missing, cannot_check
 
 
 async def verify_user(

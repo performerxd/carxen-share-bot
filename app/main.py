@@ -241,7 +241,7 @@ async def botinfo():
             webhook_info = {"error": f"{type(exc).__name__}: {exc}"}
 
     return {
-        "build": "db-pause-9ec5242+",
+        "build": "definitive-gate-f7551b3+",
         "mode": settings.bot_mode,
         "bot_token_configured": bool(settings.bot_token),
         "bot_initialized": runtime.bot is not None,

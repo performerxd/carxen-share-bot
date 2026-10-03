@@ -81,8 +81,10 @@ async def _find_channel(bot: Bot, channels: list[dict], chat_id: int) -> dict | 
 @router.chat_member()
 async def on_chat_member(update: ChatMemberUpdated, session, bot: Bot) -> None:
     """Instant force-join: when a verified user leaves a required channel,
-    DM them immediately to rejoin instead of waiting for their next action."""
+    pause them in the DB and DM immediately to rejoin."""
     from app.bot.middlewares.user_context import _membership_cache
+    from app.services.settings_service import add_force_paused, get_force_paused
+    from app.database.repositories.users import UserRepository
 
     chat_id = update.chat.id
     old_status = getattr(update.old_chat_member, "status", "")
@@ -104,6 +106,13 @@ async def on_chat_member(update: ChatMemberUpdated, session, bot: Bot) -> None:
 
     # Their membership state changed — drop the cached result.
     _membership_cache.pop(user_tg, None)
+
+    # DB-pause only users we know (i.e. they used the bot); non-users have
+    # nothing to pause and the gate handles them on first contact anyway.
+    repo_user = await UserRepository(session).get_by_telegram_id(user_tg)
+    if repo_user is not None and repo_user.is_verified:
+        if user_tg not in await get_force_paused(session):
+            await add_force_paused(session, user_tg)
 
     logger.info("member_left_required_channel user_tg=%s channel=%s", user_tg, chat_id)
 

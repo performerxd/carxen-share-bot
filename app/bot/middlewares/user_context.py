@@ -31,34 +31,35 @@ _MAINTENANCE_TTL = 15.0
 _emoji_cache: tuple[bool, float] = (False, 0.0)
 _EMOJI_TTL = 60.0
 
-# Per-user channel membership cache: telegram_id -> (is_member_everywhere, ts)
-# TTL is 0: every feature click re-verifies membership live, so leaving a
-# channel blocks access immediately on the very next tap.
-_membership_cache: dict[int, tuple[bool, float]] = {}
-_MEMBERSHIP_TTL = 0.0
+# Per-user channel membership cache: telegram_id -> (missing, cannot_check, ts)
+# Small TTL avoids hammering get_chat_member on every click (rate limits were
+# causing random false pauses). The chat_member leave handler and the Verify
+# callback pop this cache so real changes take effect immediately.
+_membership_cache: dict[int, tuple[list, list, float]] = {}
+_MEMBERSHIP_TTL = 10.0
 
 # Force-join pause list is persisted in the DB (settings key
 # "force_paused_ids") so it survives deploys and restarts. Access is only
 # regained through the Verify button, which runs a fresh membership check.
 
 
-async def _membership_ok(session, bot, telegram_id: int) -> tuple[bool, list[str]]:
-    """Cached check that the user is still in every required channel.
+async def _membership_ok(session, bot, telegram_id: int) -> tuple[list, list]:
+    """Live check; returns (definitely_missing, cannot_check).
 
-    Returns (ok, problems) where problems lists channel names the bot could
-    not check. Fail-closed: an uncheckable channel counts as NOT ok, otherwise
-    users could keep full access by making the check fail.
+    definitely_missing: Telegram authoritatively reports the user is not in
+    the channel — gates and DB-pauses.
+    cannot_check: transient API failures (rate limit, timeout) — never gate
+    on these; they were causing random false pauses.
     """
     cached = _membership_cache.get(telegram_id)
     now = time.monotonic()
-    if cached and now - cached[1] < _MEMBERSHIP_TTL:
-        return cached[0], []
+    if cached and now - cached[2] < _MEMBERSHIP_TTL:
+        return cached[0], cached[1]
 
     channels = await get_channels(session)
-    missing, broken = await get_missing_channels(bot, telegram_id, channels)
-    ok = not missing and not broken
-    _membership_cache[telegram_id] = (ok, now)
-    return ok, broken
+    missing, cannot = await get_missing_channels(bot, telegram_id, channels)
+    _membership_cache[telegram_id] = (missing, cannot, now)
+    return missing, cannot
 
 
 class UserContextMiddleware(BaseMiddleware):
@@ -114,16 +115,21 @@ class UserContextMiddleware(BaseMiddleware):
                 _membership_cache.pop(user.telegram_id, None)
                 return await handler(event, data)
 
-            ok, broken = await _membership_ok(session, event.bot, user.telegram_id)
+            missing, cannot = await _membership_ok(session, event.bot, user.telegram_id)
             paused_ids = await get_force_paused(session)
-            if not ok and user.telegram_id not in paused_ids:
+            if missing and user.telegram_id not in paused_ids:
+                # Definitive non-membership: persist the pause so it survives
+                # deploys and restarts until the user passes Verify.
                 await add_force_paused(session, user.telegram_id)
                 paused_ids = paused_ids | {user.telegram_id}
-            if not ok or user.telegram_id in paused_ids:
+            # Block when definitively missing OR already paused. Transient
+            # API errors (cannot) never pause or block on their own.
+            if missing or user.telegram_id in paused_ids:
                 logger.info(
-                    "rejoin_gate_triggered user_tg=%s broken=%s",
+                    "rejoin_gate_triggered user_tg=%s missing=%s cannot_check=%s",
                     user.telegram_id,
-                    broken,
+                    [c.get("id") for c in missing],
+                    cannot,
                 )
                 channels = await get_channels(session)
                 text = texts.rejoin_required([c for c in channels if c.get("force", True)])
