@@ -15,13 +15,13 @@ router = Router(name="verification")
 
 @router.callback_query(F.data == CB_VERIFY)
 async def cb_verify(callback: CallbackQuery, session, db_user, bot: Bot) -> None:
-    from app.bot.middlewares.user_context import unmark_paused
+    from app.services.settings_service import remove_force_paused
 
     bot_name = await get_setting(session, KEY_BOT_NAME, "Our Bot")
     verified, missing, _activated = await verify_user(session, bot, db_user)
 
     if verified:
-        unmark_paused(db_user.telegram_id)
+        await remove_force_paused(session, db_user.telegram_id)
         if callback.message:
             try:
                 await callback.message.edit_text(texts.verification_success(bot_name))

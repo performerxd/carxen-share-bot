@@ -140,6 +140,38 @@ async def set_channels(session: AsyncSession, channels: list[dict]) -> None:
 
 KEY_PREMIUM_EMOJI = "premium_emoji_json"
 
+KEY_FORCE_PAUSED = "force_paused_ids"
+
+
+async def get_force_paused(session: AsyncSession) -> set[int]:
+    """Telegram IDs currently paused by the force-join gate (DB-persisted)."""
+    raw = (await get_setting(session, KEY_FORCE_PAUSED, "")).strip()
+    if not raw:
+        return set()
+    try:
+        data = json.loads(raw)
+        if isinstance(data, list):
+            return {int(x) for x in data}
+    except (ValueError, TypeError):
+        pass
+    return set()
+
+
+async def add_force_paused(session: AsyncSession, telegram_id: int) -> None:
+    ids = await get_force_paused(session)
+    if telegram_id not in ids:
+        ids.add(telegram_id)
+        await set_setting(session, KEY_FORCE_PAUSED, json.dumps(sorted(ids)))
+        await session.commit()
+
+
+async def remove_force_paused(session: AsyncSession, telegram_id: int) -> None:
+    ids = await get_force_paused(session)
+    if telegram_id in ids:
+        ids.discard(telegram_id)
+        await set_setting(session, KEY_FORCE_PAUSED, json.dumps(sorted(ids)))
+        await session.commit()
+
 
 async def get_premium_emoji(session: AsyncSession) -> dict[str, str]:
     """Custom Telegram Premium emoji map: name -> emoji id."""

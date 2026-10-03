@@ -13,7 +13,9 @@ from app.services.settings_service import (
     KEY_JOIN_MEDIA_FILE_ID,
     KEY_MAINTENANCE,
     KEY_PREMIUM_EMOJI,
+    add_force_paused,
     get_channels,
+    get_force_paused,
     get_premium_emoji,
     get_setting,
 )
@@ -35,20 +37,9 @@ _EMOJI_TTL = 60.0
 _membership_cache: dict[int, tuple[bool, float]] = {}
 _MEMBERSHIP_TTL = 0.0
 
-# Users currently paused by the force-join gate. Once a live check finds a
-# user out of a required channel they stay paused — across /start, cleared
-# chats and new messages — until they pass the Verify button, which runs a
-# fresh membership check. This guarantees access is only regained through
-# the explicit rejoin + verify step.
-_paused_users: set[int] = set()
-
-
-def mark_paused(telegram_id: int) -> None:
-    _paused_users.add(telegram_id)
-
-
-def unmark_paused(telegram_id: int) -> None:
-    _paused_users.discard(telegram_id)
+# Force-join pause list is persisted in the DB (settings key
+# "force_paused_ids") so it survives deploys and restarts. Access is only
+# regained through the Verify button, which runs a fresh membership check.
 
 
 async def _membership_ok(session, bot, telegram_id: int) -> tuple[bool, list[str]]:
@@ -124,14 +115,15 @@ class UserContextMiddleware(BaseMiddleware):
                 return await handler(event, data)
 
             ok, broken = await _membership_ok(session, event.bot, user.telegram_id)
-            if not ok:
-                mark_paused(user.telegram_id)
-            if not ok or user.telegram_id in _paused_users:
+            paused_ids = await get_force_paused(session)
+            if not ok and user.telegram_id not in paused_ids:
+                await add_force_paused(session, user.telegram_id)
+                paused_ids = paused_ids | {user.telegram_id}
+            if not ok or user.telegram_id in paused_ids:
                 logger.info(
-                    "rejoin_gate_triggered user_tg=%s broken=%s paused=%s",
+                    "rejoin_gate_triggered user_tg=%s broken=%s",
                     user.telegram_id,
                     broken,
-                    user.telegram_id in _paused_users,
                 )
                 channels = await get_channels(session)
                 text = texts.rejoin_required([c for c in channels if c.get("force", True)])
