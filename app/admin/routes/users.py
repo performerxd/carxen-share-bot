@@ -250,7 +250,7 @@ async def remind_unverified(request: Request, admin_session: AdminSession):
         "users_join_reminder_bulk",
         admin_session,
         target_type="user",
-        detail=f"sent={sent} failed={failed}",
+        details=f"sent={sent} failed={failed}",
     )
     return redirect_with_flash(
         "/users", f"Join reminder sent to {sent} users ({failed} failed)."
