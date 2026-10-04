@@ -236,22 +236,38 @@ async def remind_unverified(request: Request, admin_session: AdminSession):
         )
         ids = [r[0] for r in rows.all()]
 
-    sent = failed = 0
+    sent = 0
+    reasons: dict[str, int] = {}
     for tid in ids:
         try:
             await runtime.bot.send_message(
                 tid, text, reply_markup=keyboard, disable_web_page_preview=True
             )
             sent += 1
-        except Exception:
-            failed += 1
+        except Exception as exc:
+            msg = str(exc).lower()
+            if "can't initiate conversation" in msg or "bot was blocked" in msg:
+                key = "never started the bot or blocked it"
+            elif "retry after" in msg or "too many requests" in msg:
+                key = "rate limited (try again shortly)"
+            else:
+                key = "other: " + str(exc)[:60]
+            reasons[key] = reasons.get(key, 0) + 1
         await asyncio.sleep(0.06)  # ~15 msg/s, safely under Telegram limits
     await audit(
         "users_join_reminder_bulk",
         admin_session,
         target_type="user",
-        details=f"sent={sent} failed={failed}",
+        details=f"sent={sent} failed={sum(reasons.values())} {reasons}",
     )
-    return redirect_with_flash(
-        "/users", f"Join reminder sent to {sent} users ({failed} failed)."
-    )
+    summary = f"Join reminder sent to {sent} users."
+    if reasons:
+        failed_detail = "; ".join(f"{v} {k}" for k, v in reasons.items())
+        summary += f" Failed: {failed_detail}."
+    if sum(reasons.values()) and not sent:
+        summary += (
+            " Note: Telegram forbids bots from messaging users who never "
+            "pressed /start on this bot — those users can only be reached "
+            "when they start the bot themselves."
+        )
+    return redirect_with_flash("/users", summary)
