@@ -315,6 +315,9 @@ async def botchannels(user_id: int = 0):
     out: dict = {}
     async with session_factory() as session:
         channels = await get_channels(session)
+        from app.services.settings_service import get_force_paused
+
+        out["force_paused_ids"] = sorted(await get_force_paused(session))
     out["configured_channels"] = channels
     if user_id:
         missing, broken = await get_missing_channels(runtime.bot, user_id, channels)
