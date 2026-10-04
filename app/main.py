@@ -37,6 +37,7 @@ class BotRuntime:
         self.bot = None
         self.dp = None
         self.polling_task: asyncio.Task | None = None
+        self.guard_task: asyncio.Task | None = None
         self.last_update_at: float | None = None
         self.poll_error: str | None = None
         self.updates_received = 0
@@ -113,6 +114,47 @@ class BotRuntime:
         else:
             logger.info("polling_task_exited")
 
+    async def _webhook_guard(self) -> None:
+        """Re-assert our webhook URL every 60s.
+
+        A second deployment running the same bot token (e.g. a leftover
+        duplicate Railway project) re-registers the webhook on ITS restarts
+        and silently steals updates. This loop steals it back within a
+        minute and logs every flip so the duplicate is visible.
+        """
+        while True:
+            try:
+                await asyncio.sleep(60)
+                if self.bot is None:
+                    return
+                expected = settings.webhook_url or (
+                    f"https://{__import__('os').environ.get('RAILWAY_PUBLIC_DOMAIN', '')}"
+                )
+                if not expected:
+                    return
+                expected = f"{expected.rstrip('/')}/webhook/{settings.webhook_secret}"
+                info = await self.bot.get_webhook_info()
+                current = info.url or ""
+                if current and current != expected:
+                    logger.warning(
+                        "webhook_hijack_detected expected=%s actual=%s - reasserting",
+                        expected,
+                        current,
+                    )
+                    self.recent_errors.append(
+                        f"webhook stolen by {current} - reasserted"
+                    )
+                    await self.bot.set_webhook(
+                        url=expected,
+                        drop_pending_updates=False,
+                        allowed_updates=["message", "callback_query", "chat_member"],
+                        secret_token=settings.webhook_secret or None,
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("webhook_guard_error: %s", type(exc).__name__)
+
     async def start_webhook(self) -> None:
         from app.bot.loader import create_bot, create_dispatcher, set_bot_commands
 
@@ -138,16 +180,18 @@ class BotRuntime:
                 secret_token=settings.webhook_secret or None,
             )
             logger.info("Webhook registered at %s", webhook_url)
+            self.guard_task = asyncio.create_task(self._webhook_guard())
         else:
             logger.warning("webhook_mode_without_url - set WEBHOOK_URL or RAILWAY_PUBLIC_DOMAIN")
 
     async def shutdown(self) -> None:
-        if self.polling_task:
-            self.polling_task.cancel()
-            try:
-                await self.polling_task
-            except (asyncio.CancelledError, Exception):
-                pass
+        for task in (self.guard_task, self.polling_task):
+            if task:
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, Exception):
+                    pass
         if self.dp is not None and self.dp.storage is not None:
             try:
                 await self.dp.storage.close()
@@ -241,7 +285,7 @@ async def botinfo():
             webhook_info = {"error": f"{type(exc).__name__}: {exc}"}
 
     return {
-        "build": "definitive-gate-f7551b3+",
+        "build": "webhook-guard-2f9a1c7+",
         "mode": settings.bot_mode,
         "bot_token_configured": bool(settings.bot_token),
         "bot_initialized": runtime.bot is not None,
