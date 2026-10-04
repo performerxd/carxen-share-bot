@@ -13,6 +13,7 @@ from app.bot.states.groups import SupportStates
 from app.core.config import settings
 from app.core.logging_config import get_logger
 from app.services.support_service import MAX_OPEN_TICKETS_PER_USER, TICKET_COOLDOWN_SECONDS, SupportService, TicketCreation
+from app.database.models import TicketStatus
 
 logger = get_logger(__name__)
 router = Router(name="support")
@@ -112,3 +113,45 @@ async def support_message(message: Message, state: FSMContext, session, db_user,
         )
     else:
         await message.answer("⚠️ Please send a message (text, photo, video or document).")
+
+
+@router.message(F.reply_to_message, F.reply_to_message.from_user.is_bot)
+async def chat_reply(message: Message, session, db_user, bot: Bot) -> None:
+    """User replies directly to an admin DM -> routes to the support inbox.
+
+    Gives the admin panel DM feature a two-way chat: send from the panel,
+    user swipes-replies in Telegram, the reply lands with the admins and is
+    stored on the user's most recent ticket.
+    """
+    if message.text and message.text.startswith("/"):
+        return
+    text, message_type, file_id = _extract(message)
+    service = SupportService(session)
+    tickets = await service.list_user_tickets(db_user.id)
+    ticket = tickets[0] if tickets else None
+    if ticket is None or ticket.status == TicketStatus.CLOSED:
+        ticket = await service.create_direct_chat_ticket(db_user)
+    if ticket is not None:
+        await service.add_user_message(
+            ticket_id=ticket.id, text=text, message_type=message_type, file_id=file_id
+        )
+    targets: set[int] = set(settings.admin_id_list)
+    if settings.support_target_id:
+        targets.add(settings.support_target_id)
+    header = (
+        f"💬 <b>CHAT REPLY</b> — Ticket #{ticket.id if ticket else '?'}\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+        f"<b>User:</b>\n{db_user.full_name}\n"
+        f"{db_user.display_username}\n"
+        f"ID: <code>{db_user.telegram_id}</code>\n\n"
+        "<b>Reply:</b>\n"
+        f"{text or message_type}\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "<i>Answer via the admin panel → Users → this user → Message user.</i>"
+    )
+    for target in targets:
+        try:
+            await bot.send_message(target, header, disable_web_page_preview=True)
+        except Exception as exc:
+            logger.error("chat_reply_notify_failed target=%s error=%s", target, type(exc).__name__)
+    await message.answer("✅ Delivered to the team.", reply_markup=back_to_main_keyboard())

@@ -40,6 +40,15 @@
     </div>
   </div>
   <div class="panel">
+    <h2>Direct chat</h2>
+    <p class="muted small">Send a DM via the bot. The user replies by swiping-replying to your message in Telegram — replies arrive in your admin chat and are stored under their tickets.</p>
+    <form method="post" action="/admin/users/{{ user.id }}/message">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <textarea name="text" rows="3" placeholder="Type your message…" required style="width:100%;"></textarea>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px;">💬 Send message</button>
+    </form>
+  </div>
+  <div class="panel">
     <h2>Danger zone</h2>
     <p class="muted small">Deleting removes the user permanently along with their referrals, point transactions and support tickets. This cannot be undone.</p>
     <form method="post" action="/admin/users/{{ user.id }}/delete" class="inline-form"

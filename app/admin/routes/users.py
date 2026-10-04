@@ -210,6 +210,96 @@ async def remind_user(user_id: int, request: Request, admin_session: AdminSessio
     return redirect_with_flash(f"/users/{user_id}", "Join reminder sent.")
 
 
+@router.post("/{user_id}/message")
+async def message_user(user_id: int, request: Request, admin_session: AdminSession):
+    """Send a direct DM to one user from the panel (they reply by replying to it)."""
+    await check_csrf(request, admin_session)
+    form = await request.form()
+    text = str(form.get("text", "")).strip()
+    if not text:
+        return redirect_with_flash(f"/users/{user_id}", "Message is empty.", "error")
+    from app.main import runtime
+
+    if runtime.bot is None:
+        return redirect_with_flash(f"/users/{user_id}", "Bot is not running.", "error")
+    async with session_factory() as session:
+        user = await UserRepository(session).get_by_id(user_id)
+        if user is None:
+            return redirect_with_flash("/users", "User not found.", "error")
+        telegram_id = user.telegram_id
+    payload = (
+        "💬 <b>Message from the team</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n\n"
+        f"{text}\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "<i>Reply directly to this message to answer.</i>"
+    )
+    try:
+        await runtime.bot.send_message(telegram_id, payload)
+    except Exception as exc:
+        logger.warning("admin_dm_failed user_tg=%s error=%s", telegram_id, type(exc).__name__)
+        return redirect_with_flash(
+            f"/users/{user_id}",
+            "Could not deliver — the user may have blocked the bot or never started it.",
+            "error",
+        )
+    await audit(
+        "admin_dm",
+        admin_session,
+        target_type="user",
+        target_id=str(telegram_id),
+        details=text[:200],
+    )
+    return redirect_with_flash(f"/users/{user_id}", "Message sent.")
+
+
+@router.post("/bulk-points")
+async def bulk_points(request: Request, admin_session: AdminSession):
+    """Add/subtract points for every active user at once."""
+    await check_csrf(request, admin_session)
+    form = await request.form()
+    try:
+        amount = int(str(form.get("amount", "0")))
+    except ValueError:
+        return redirect_with_flash("/users", "Amount must be a number.", "error")
+    if amount == 0:
+        return redirect_with_flash("/users", "Amount cannot be zero.", "error")
+    reason = str(form.get("reason", "")).strip() or "Bulk promotional reward"
+    from sqlalchemy import select
+
+    async with session_factory() as session:
+        rows = await session.execute(
+            select(User.id).where(User.is_blocked.is_(False))
+        )
+        user_ids = [r[0] for r in rows.all()]
+        service = PointsService(session)
+        updated = failed = 0
+        for uid in user_ids:
+            result = await service.admin_adjust(
+                user_id=uid,
+                amount=amount,
+                reason=reason,
+                admin_label=admin_session.get("username", "admin"),
+            )
+            if result.ok:
+                updated += 1
+            else:
+                failed += 1
+        await session.commit()
+        await audit(
+            "users_bulk_points",
+            admin_session,
+            target_type="user",
+            details=f"amount={amount} updated={updated} failed={failed} reason={reason}",
+        )
+    sign = "+" if amount > 0 else ""
+    return redirect_with_flash(
+        "/users",
+        f"Bulk points {sign}{amount} applied to {updated} users"
+        + (f" ({failed} skipped)." if failed else "."),
+    )
+
+
 @router.post("/remind-unverified")
 async def remind_unverified(request: Request, admin_session: AdminSession):
     """Bulk DM the channel-join screen to every unverified, unblocked user."""

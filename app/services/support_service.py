@@ -97,3 +97,24 @@ class SupportService:
         await self.repo.set_status(ticket, status)
         logger.info("ticket_status ticket_id=%s status=%s", ticket_id, status.value)
         return ticket
+
+    async def list_user_tickets(self, user_id: int) -> list[SupportTicket]:
+        """All tickets for a user, newest first (small volume: fetch + sort)."""
+        from sqlalchemy import select
+
+        rows = await self.session.execute(
+            select(SupportTicket)
+            .where(SupportTicket.user_id == user_id)
+            .order_by(SupportTicket.created_at.desc())
+            .limit(5)
+        )
+        return list(rows.scalars().all())
+
+    async def create_direct_chat_ticket(self, user: User) -> SupportTicket | None:
+        """Ticket shell for direct admin-panel chats. Bypasses the open-ticket
+        and cooldown limits (only created when no usable ticket exists)."""
+        ticket = await self.repo.create(user_id=user.id, subject="Direct chat")
+        logger.info(
+            "direct_chat_ticket_created ticket_id=%s user_tg=%s", ticket.id, user.telegram_id
+        )
+        return ticket
