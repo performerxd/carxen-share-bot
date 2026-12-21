@@ -11,6 +11,16 @@ from app.core.logging_config import get_logger
 
 logger = get_logger(__name__)
 
+# Strong references to in-flight alert tasks so they are never garbage-collected
+# before the HTTP request to Telegram completes.
+_background_tasks: set[asyncio.Task] = set()
+
+
+def _spawn(coro) -> None:
+    task = asyncio.get_running_loop().create_task(coro)
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
 
 def _targets() -> list[int]:
     return list(settings.admin_id_list)
@@ -77,7 +87,7 @@ def _schedule(coro) -> None:
         coro.close()
         return
     try:
-        asyncio.get_running_loop().create_task(coro)
+        _spawn(coro)
     except RuntimeError:
         coro.close()
         logger.warning("security_alert_no_event_loop")
@@ -90,7 +100,7 @@ def notify_admins(text: str) -> None:
     if not (settings.bot_token or "").strip():
         return
     try:
-        asyncio.get_running_loop().create_task(send_admin_alert(text))
+        _spawn(send_admin_alert(text))
     except RuntimeError:
         logger.warning("security_alert_no_event_loop")
 
