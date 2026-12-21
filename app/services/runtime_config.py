@@ -72,6 +72,12 @@ FIELDS: dict[str, dict] = {
         "label": "SUPPORT_ADMIN_ID",
         "hint": "Telegram ID receiving support tickets (defaults to first admin).",
     },
+    "alert_admin_ids": {
+        "attr": "alert_admin_ids",
+        "type": "str",
+        "label": "ALERT_ADMIN_IDS",
+        "hint": "Comma-separated Telegram IDs that receive login/security alerts. Empty = all admins.",
+    },
     "admin_username": {
         "attr": "admin_username",
         "type": "str",

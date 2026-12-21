@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     admin_id: int | None = None
     admin_ids: str = ""  # comma separated extra admin ids
     support_admin_id: int | None = None
+    # Comma-separated Telegram IDs that receive web-panel security alerts.
+    # Empty = every admin in ADMIN_ID / ADMIN_IDS.
+    alert_admin_ids: str = ""
 
     # --- Channels ---
     private_channel_id: int | None = None
@@ -97,6 +100,18 @@ class Settings(BaseSettings):
                 if value not in ids:
                     ids.append(value)
         return ids
+
+    @property
+    def alert_id_list(self) -> list[int]:
+        """Telegram IDs for security alerts: ALERT_ADMIN_IDS if set, else admins."""
+        ids: list[int] = []
+        for part in self.alert_admin_ids.replace(";", ",").split(","):
+            part = part.strip()
+            if part.isdigit():
+                value = int(part)
+                if value not in ids:
+                    ids.append(value)
+        return ids if ids else self.admin_id_list
 
     @property
     def support_target_id(self) -> int | None:

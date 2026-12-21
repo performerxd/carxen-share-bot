@@ -48,7 +48,7 @@ def _spawn(coro) -> None:
 
 
 def _targets() -> list[int]:
-    return list(settings.admin_id_list)
+    return list(settings.alert_id_list)
 
 
 async def send_admin_alert(text: str) -> None:
