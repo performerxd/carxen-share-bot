@@ -29,6 +29,7 @@ from app.core.web_security import (
     STATE_CHANGING_METHODS,
     apply_security_headers,
     origin_allowed,
+    origin_debug,
 )
 
 setup_logging()
@@ -289,7 +290,7 @@ async def security_middleware(request: Request, call_next):
         if length.isdigit() and int(length) > MAX_ADMIN_BODY_BYTES:
             return JSONResponse({"detail": "Request body too large"}, status_code=413)
         if path.startswith("/admin") and not origin_allowed(request):
-            logger.warning("cross_site_request_blocked path=%s", path)
+            logger.warning("cross_site_request_blocked path=%s %s", path, origin_debug(request))
             return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
     response = await call_next(request)
     if "server" in response.headers:

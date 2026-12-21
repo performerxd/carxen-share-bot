@@ -173,20 +173,59 @@ def _authority(url_or_host: str) -> str:
     if not raw:
         return ""
     parsed = urlsplit(raw if "://" in raw else f"//{raw}")
-    return (parsed.netloc or "").lower()
+    return (parsed.netloc or "").lower().rstrip(".")
+
+
+def _host_name(url_or_host: str) -> str:
+    """Hostname only: no scheme, port, userinfo, path or trailing dot."""
+    raw = (url_or_host or "").strip()
+    if not raw:
+        return ""
+    parsed = urlsplit(raw if "://" in raw else f"//{raw}")
+    return (parsed.hostname or "").lower().rstrip(".")
+
+
+def _same_site_host(a: str, b: str) -> bool:
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    # Treat www.example.com and example.com as the same site.
+    return a.removeprefix("www.") == b.removeprefix("www.")
 
 
 def origin_allowed(request) -> bool:
     """Reject cross-site state-changing requests when the browser supplies Origin/Referer."""
-    # Prefer the Host header Caddy forwards unchanged; X-Forwarded-Host is only a fallback.
-    request_host = _authority(request.headers.get("host") or request.headers.get("x-forwarded-host") or "")
-    source = request.headers.get("origin") or request.headers.get("referer") or ""
+    origin = request.headers.get("origin") or ""
+    referer = request.headers.get("referer") or ""
+    source = origin or referer
     if not source:
         return True
-    source_host = _authority(source)
-    if not source_host or not request_host:
-        return True
-    return source_host == request_host
+    if source.strip().lower() == "null":
+        # Opaque/sandboxed origin: only allow when a same-site Referer backs it.
+        source = referer
+        if not source:
+            return False
+    source_host = _host_name(source)
+    candidates = [
+        _host_name(request.headers.get("host") or ""),
+        _host_name(request.headers.get("x-forwarded-host") or ""),
+    ]
+    webhook_host = _host_name(settings.webhook_url or "")
+    if webhook_host:
+        candidates.append(webhook_host)
+    if not source_host:
+        return False
+    return any(_same_site_host(source_host, c) for c in candidates if c)
+
+
+def origin_debug(request) -> str:
+    return (
+        f"origin={request.headers.get('origin', '')!r} "
+        f"referer={request.headers.get('referer', '')!r} "
+        f"host={request.headers.get('host', '')!r} "
+        f"xfh={request.headers.get('x-forwarded-host', '')!r}"
+    )
 
 
 # ---------------------------------------------------------------------------
