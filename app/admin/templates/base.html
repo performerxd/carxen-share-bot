@@ -3,32 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Bot Admin{% endblock %}</title>
+  <title>{% block title %}Carxen Console{% endblock %}</title>
   <link rel="stylesheet" href="/admin/static/style.css">
 </head>
 <body>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">🤖 Bot Admin</div>
+    <div class="sidebar-brand">
+      <div class="brand-mark">C</div>
+      <div>
+        <div class="brand-name">CARXEN</div>
+        <div class="brand-sub">bot operations</div>
+      </div>
+    </div>
     <nav>
-      <a href="/admin" class="{{ 'active' if active_nav == 'dashboard' }}">📊 Dashboard</a>
-      <a href="/admin/users" class="{{ 'active' if active_nav == 'users' }}">👥 Users</a>
-      <a href="/admin/referrals" class="{{ 'active' if active_nav == 'referrals' }}">🔗 Referrals</a>
-      <a href="/admin/content" class="{{ 'active' if active_nav == 'content' }}">📦 Content</a>
-      <a href="/admin/menus" class="{{ 'active' if active_nav == 'menus' }}">🧩 Menus</a>
-      <a href="/admin/tickets" class="{{ 'active' if active_nav == 'tickets' }}">🎫 Support</a>
-      <a href="/admin/broadcasts" class="{{ 'active' if active_nav == 'broadcasts' }}">📢 Broadcasts</a>
-      <a href="/admin/transactions" class="{{ 'active' if active_nav == 'transactions' }}">⭐ Transactions</a>
-      <a href="/admin/settings" class="{{ 'active' if active_nav == 'settings' }}">⚙️ Settings</a>
-      <a href="/admin/channels" class="{{ 'active' if active_nav == 'channels' }}">📺 Channels</a>
-      <a href="/admin/audit" class="{{ 'active' if active_nav == 'audit' }}">📜 Audit Logs</a>
-      <a href="/admin/system" class="{{ 'active' if active_nav == 'system' }}">🔐 Environment &amp; Security</a>
+      <div class="nav-label">Overview</div>
+      <a href="/admin" class="{{ 'active' if active_nav == 'dashboard' }}">Dashboard</a>
+      <a href="/admin/users" class="{{ 'active' if active_nav == 'users' }}">Users</a>
+      <a href="/admin/referrals" class="{{ 'active' if active_nav == 'referrals' }}">Referrals</a>
+
+      <div class="nav-label">Bot</div>
+      <a href="/admin/content" class="{{ 'active' if active_nav == 'content' }}">Content</a>
+      <a href="/admin/menus" class="{{ 'active' if active_nav == 'menus' }}">Menus</a>
+      <a href="/admin/channels" class="{{ 'active' if active_nav == 'channels' }}">Channels</a>
+      <a href="/admin/broadcasts" class="{{ 'active' if active_nav == 'broadcasts' }}">Broadcasts</a>
+
+      <div class="nav-label">Operations</div>
+      <a href="/admin/tickets" class="{{ 'active' if active_nav == 'tickets' }}">Support</a>
+      <a href="/admin/transactions" class="{{ 'active' if active_nav == 'transactions' }}">Transactions</a>
+      <a href="/admin/audit" class="{{ 'active' if active_nav == 'audit' }}">Audit log</a>
+      <a href="/admin/system" class="{{ 'active' if active_nav == 'system' }}">Environment &amp; security</a>
     </nav>
+    <div class="sidebar-foot">
+      <span class="status-dot"></span>
+      <span>{{ bot_name }}</span>
+    </div>
   </aside>
   <div class="main">
     <header class="topbar">
-      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
-      <div class="topbar-title">{% block topbar %}{% endblock %}</div>
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Toggle navigation">☰</button>
+      <div class="topbar-title">{% block topbar %}console / {% block section %}{{ active_nav or 'home' }}{% endblock %}{% endblock %}</div>
       <div class="topbar-user">
         {% if admin_username %}<span>{{ admin_username }}</span> · <a href="/admin/logout">Log out</a>{% endif %}
       </div>

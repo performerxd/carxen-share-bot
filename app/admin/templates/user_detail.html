@@ -2,16 +2,16 @@
 {% set active_nav = "users" %}
 {% block title %}User {{ user.full_name }} — Bot Admin{% endblock %}
 {% block content %}
-<h1>👤 {{ user.full_name }} {{ user.display_username or '' }}</h1>
+<h1>{{ user.full_name }} {{ user.display_username or '' }}</h1>
 <div class="grid-2">
   <div class="panel">
     <h2>Profile</h2>
     <table class="kv">
       <tr><th>Telegram ID</th><td><code>{{ user.telegram_id }}</code></td></tr>
-      <tr><th>Points</th><td>⭐ {{ user.points }}</td></tr>
+      <tr><th>Points</th><td>{{ user.points }}</td></tr>
       <tr><th>Referral count</th><td>{{ referral_count }}</td></tr>
-      <tr><th>Verified</th><td>{{ '✅ yes' if user.is_verified else '❌ no' }}</td></tr>
-      <tr><th>Status</th><td>{{ '🚫 blocked' if user.is_blocked else 'active' }}</td></tr>
+      <tr><th>Verified</th><td>{% if user.is_verified %}<span class="badge badge-success">yes</span>{% else %}<span class="badge">no</span>{% endif %}</td></tr>
+      <tr><th>Status</th><td>{% if user.is_blocked %}<span class="badge badge-failed">blocked</span>{% else %}<span class="badge badge-active">active</span>{% endif %}</td></tr>
       <tr><th>Language</th><td>{{ user.language_code or '—' }}</td></tr>
       <tr><th>Registered</th><td>{{ user.created_at.strftime('%d %B %Y, %H:%M') if user.created_at }}</td></tr>
       <tr><th>Last activity</th><td>{{ user.last_activity_at.strftime('%d %B %Y, %H:%M') if user.last_activity_at }}</td></tr>
@@ -20,7 +20,7 @@
     <div class="inline-form" style="display:flex; gap:8px; flex-wrap:wrap;">
       <form method="post" action="/admin/users/{{ user.id }}/remind" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit" class="btn btn-primary">📣 Send join reminder</button>
+        <button type="submit" class="btn btn-primary">Send join reminder</button>
       </form>
       <form method="post" action="/admin/users/{{ user.id }}/block" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -45,7 +45,7 @@
     <form method="post" action="/admin/users/{{ user.id }}/message">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <textarea name="text" rows="3" placeholder="Type your message…" required style="width:100%;"></textarea>
-      <button type="submit" class="btn btn-primary" style="margin-top:8px;">💬 Send message</button>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px;">Send message</button>
     </form>
   </div>
   <div class="panel">
@@ -54,7 +54,7 @@
     <form method="post" action="/admin/users/{{ user.id }}/delete" class="inline-form"
           onsubmit="return confirm('Permanently delete this user and all related data?')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="btn btn-danger">🗑 Delete user</button>
+      <button type="submit" class="btn btn-danger">Delete user</button>
     </form>
   </div>
   <div class="panel">
@@ -101,8 +101,8 @@
       <tr>
         <td><a href="/admin/users/{{ u.id }}">{{ u.full_name }}</a></td>
         <td><code>{{ u.telegram_id }}</code></td>
-        <td>{{ '✅' if u.is_verified else '❌' }}</td>
-        <td>⭐ {{ u.points }}</td>
+        <td>{% if u.is_verified %}<span class="badge badge-success">verified</span>{% else %}<span class="badge">unverified</span>{% endif %}</td>
+        <td>{{ u.points }}</td>
       </tr>
     {% endfor %}
     </tbody>

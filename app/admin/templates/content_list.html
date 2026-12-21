@@ -15,8 +15,8 @@
       <td>{{ c.id }}</td>
       <td>{{ c.title }}</td>
       <td><span class="badge">{{ c.content_type.value }}</span></td>
-      <td>{% if c.required_points > 0 %}🔒 {{ c.required_points }}{% else %}free{% endif %}</td>
-      <td>{{ '✅ active' if c.is_active else '⛔ disabled' }}</td>
+      <td>{% if c.required_points > 0 %}<span class="badge">{{ c.required_points }} pts</span>{% else %}free{% endif %}</td>
+      <td>{% if c.is_active %}<span class="badge badge-active">active</span>{% else %}<span class="badge badge-failed">disabled</span>{% endif %}</td>
       <td>{{ c.sort_order }}</td>
       <td>{{ c.updated_at.strftime('%d %b %Y') if c.updated_at }}</td>
       <td class="actions">

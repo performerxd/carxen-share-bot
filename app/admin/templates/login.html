@@ -3,21 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login — Bot Admin</title>
+  <title>Sign in — Carxen Console</title>
   <link rel="stylesheet" href="/admin/static/style.css">
 </head>
 <body class="login-body">
   <div class="login-card">
-    <h1>🤖 Bot Admin</h1>
-    <p class="muted">Sign in to the admin panel</p>
+    <div class="eyebrow">CARXEN / ADMIN ACCESS</div>
+    <h1>Sign in to console</h1>
+    <p class="muted">Operator credentials required. Every login is reported to the bot's admin Telegram IDs.</p>
     {% if error %}<div class="toast toast-error">{{ error }}</div>{% endif %}
     <form method="post" action="/admin/login">
       <label>Username</label>
-      <input type="text" name="username" required autofocus autocomplete="username">
+      <input type="text" name="username" required autofocus autocomplete="username" spellcheck="false">
       <label>Password</label>
       <input type="password" name="password" required autocomplete="current-password">
       <button type="submit" class="btn btn-primary btn-block">Sign in</button>
     </form>
+    <div class="login-foot">
+      Session bound to this browser · Encrypted in transit<br>
+      Brute-force attempts lock the origin and trigger alerts.
+    </div>
   </div>
 </body>
 </html>

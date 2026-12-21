@@ -10,14 +10,14 @@
 <form method="post" action="/admin/users/remind-unverified" class="toolbar"
       onsubmit="return confirm('Send a channel-join reminder DM to every unverified user?')">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <button type="submit" class="btn btn-primary">📣 Send join reminder to all unverified users</button>
+  <button type="submit" class="btn btn-primary">Send join reminder to unverified users</button>
 </form>
 <form method="post" action="/admin/users/bulk-points" class="toolbar"
       onsubmit="return confirm('Add/subtract points for EVERY active user?')">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <input type="number" name="amount" value="1" min="-1000" max="1000" style="width:90px;" required>
   <input type="text" name="reason" placeholder="Reason (e.g. promotional reward)" style="width:260px;">
-  <button type="submit" class="btn btn-primary">⭐ Add points to all users</button>
+  <button type="submit" class="btn btn-primary">Add points to all users</button>
 </form>
 {% if users %}
 <div class="table-wrap">
@@ -30,9 +30,9 @@
       <td><code>{{ u.telegram_id }}</code></td>
       <td>{{ u.full_name }}</td>
       <td>{{ u.display_username or '—' }}</td>
-      <td>⭐ {{ u.points }}</td>
-      <td>{{ '✅' if u.is_verified else '❌' }}</td>
-      <td>{{ '🚫 blocked' if u.is_blocked else 'active' }}</td>
+      <td>{{ u.points }}</td>
+      <td>{% if u.is_verified %}<span class="badge badge-success">verified</span>{% else %}<span class="badge">unverified</span>{% endif %}</td>
+      <td>{% if u.is_blocked %}<span class="badge badge-failed">blocked</span>{% else %}<span class="badge badge-active">active</span>{% endif %}</td>
       <td>{{ u.created_at.strftime('%d %b %Y') if u.created_at }}</td>
       <td><a class="btn btn-sm" href="/admin/users/{{ u.id }}">View</a></td>
     </tr>

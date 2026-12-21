@@ -15,9 +15,9 @@
       <td>{{ m.id }}</td>
       <td>{{ (m.emoji or '') ~ ' ' ~ m.title }}</td>
       <td>{% if m.content_id %}content #{{ m.content_id }}{% else %}—{% endif %}</td>
-      <td>{% if m.required_points > 0 %}🔒 {{ m.required_points }}{% else %}free{% endif %}</td>
+      <td>{% if m.required_points > 0 %}<span class="badge">{{ m.required_points }} pts</span>{% else %}free{% endif %}</td>
       <td>{% if m.parent_id %}#{{ m.parent_id }}{% else %}top level{% endif %}</td>
-      <td>{{ '✅ active' if m.is_active else '⛔ disabled' }}</td>
+      <td>{% if m.is_active %}<span class="badge badge-active">active</span>{% else %}<span class="badge badge-failed">disabled</span>{% endif %}</td>
       <td>{{ m.sort_order }}</td>
       <td class="actions">
         <a class="btn btn-sm" href="/admin/menus/{{ m.id }}/edit">Edit</a>
