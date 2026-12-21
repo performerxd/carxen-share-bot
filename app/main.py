@@ -230,6 +230,9 @@ async def lifespan(app: FastAPI):
         await asyncio.to_thread(run_migrations)
     except Exception:
         logger.exception("migration_failed_on_startup")
+    # Alembic's env.py calls logging.config.fileConfig(), which resets the root
+    # logger to WARNING with its own format; restore the structured app logging.
+    _setup_logging()
     # Apply DB-stored environment overrides (editable in the admin panel) before
     # validating configuration or starting the bot.
     try:
