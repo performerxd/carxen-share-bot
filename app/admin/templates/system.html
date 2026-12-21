@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set active_nav = "system" %}
+{% block title %}Environment & Security — Bot Admin{% endblock %}
+{% block content %}
+<h1>Environment &amp; security</h1>
+<p class="muted">Everything below is stored in the database (never in the repository) and overrides the environment variables. Leave a field blank to fall back to the env value, or press <em>Reset</em> to remove an override.</p>
+
+<div class="panel">
+  <h2>Environment configuration</h2>
+  <form method="post" action="/admin/system">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for f in fields %}
+      {% if f.name != 'admin_password_hash' %}
+      <label>
+        {{ f.label }}
+        {% if f.overridden %}<span class="badge badge-success">DB override</span>{% else %}<span class="badge">env / default</span>{% endif %}
+        {% if f.restart %}<span class="badge">restart</span>{% endif %}
+      </label>
+      {% if f.type == 'bool' %}
+        <input type="hidden" name="{{ f.name }}__present" value="1">
+        <label class="checkbox-label">
+          <input type="checkbox" name="{{ f.name }}" {{ 'checked' if f.value == 'true' }}>
+          Enabled
+        </label>
+      {% elif f.type == 'choice' %}
+        <select name="{{ f.name }}">
+          {% for choice in f.choices %}
+          <option value="{{ choice }}" {{ 'selected' if f.value == choice }}>{{ choice }}</option>
+          {% endfor %}
+        </select>
+      {% elif f.secret %}
+        <input type="password" name="{{ f.name }}" value="" placeholder="{{ f.value or 'Not set — type to replace' }}" autocomplete="new-password">
+      {% else %}
+        <input type="text" name="{{ f.name }}" value="{{ f.value }}" placeholder="env fallback">
+      {% endif %}
+      <p class="muted small">{{ f.hint }}</p>
+      {% endif %}
+    {% endfor %}
+
+    <label>New admin panel password <span class="badge">never shown</span></label>
+    <input type="password" name="new_admin_password" value="" placeholder="Leave blank to keep current password" autocomplete="new-password" minlength="8">
+    <p class="muted small">Minimum 8 characters. Stored as a bcrypt hash in the database. Changing it does not log you out of this session.</p>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save configuration</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Reset an override to its environment value</h2>
+  <form method="post" action="/admin/system/reset" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <select name="name">
+      {% for f in fields if f.overridden %}
+      <option value="{{ f.name }}">{{ f.label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-small">Reset override</button>
+  </form>
+  {% set any_overridden = fields | selectattr('overridden') | list %}
+  {% if not any_overridden %}<p class="muted small" style="margin-top:10px;">No database overrides yet — all values come from the environment.</p>{% endif %}
+</div>
+
+<div class="panel">
+  <h2>Recent panel access</h2>
+  {% if login_logs %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Action</th><th>User</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for log in login_logs %}
+      <tr>
+        <td>{{ log.created_at.strftime('%d %b %Y %H:%M:%S') if log.created_at }}</td>
+        <td><code>{{ log.action }}</code></td>
+        <td>{{ log.admin_username or '—' }}</td>
+        <td>{{ log.details or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">No panel logins recorded yet.</p>
+  {% endif %}
+  <p class="muted small">Successful logins, failed attempts, lockouts and logouts are also sent to your admin Telegram IDs as bot alerts when LOGIN_ALERTS_ENABLED is on.</p>
+</div>
+{% endblock %}

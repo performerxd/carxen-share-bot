@@ -6,6 +6,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test_admin.db")
 os.environ.setdefault("ADMIN_USERNAME", "admin")
 os.environ.setdefault("ADMIN_PASSWORD", "test-password")
 os.environ.setdefault("ENVIRONMENT", "development")
+os.environ.setdefault("LOGIN_ALERTS_ENABLED", "false")
 
 import pytest
 import pytest_asyncio

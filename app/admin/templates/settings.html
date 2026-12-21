@@ -12,6 +12,11 @@
   <textarea name="{{ key }}" rows="3">{{ values[key] }}</textarea>
   {% elif kind == 'number' %}
   <input type="number" name="{{ key }}" value="{{ values[key] or '1' }}" min="0">
+  {% elif kind == 'checkbox' %}
+  <label class="checkbox-label">
+    <input type="checkbox" name="{{ key }}" {{ 'checked' if values[key] == 'true' }}>
+    Enabled
+  </label>
   {% else %}
   <input type="text" name="{{ key }}" value="{{ values[key] }}">
   {% endif %}
@@ -20,6 +25,6 @@
     <button type="submit" class="btn btn-primary">Save settings</button>
   </div>
 </form>
-<p class="muted small">Secrets (bot token, database URL, admin credentials) always come from environment variables and are never stored here.</p>
+<p class="muted small">Bot secrets and infrastructure configuration (token, admin IDs, webhook, admin password) are managed in <a href="/admin/system">Environment &amp; Security</a>.</p>
 </div>
 {% endblock %}

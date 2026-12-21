@@ -1,6 +1,7 @@
 """Application configuration loaded from environment variables / .env file."""
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +46,27 @@ class Settings(BaseSettings):
     maintenance_mode: bool = False
     referral_reward_points: int = 1
     log_level: str = "INFO"
+
+    @field_validator(
+        "admin_id",
+        "support_admin_id",
+        "private_channel_id",
+        "public_channel_id",
+        mode="before",
+    )
+    @classmethod
+    def _blank_optional_int_to_none(cls, value):
+        # Empty values in .env files (e.g. SUPPORT_ADMIN_ID=) must not crash startup.
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
+
+    # --- Web admin security ---
+    # Send a Telegram alert to ADMIN_ID/ADMIN_IDS on every panel login (and lockouts).
+    login_alerts_enabled: bool = True
+    # Max failed login attempts before a temporary IP/username lockout.
+    login_max_attempts: int = 5
+    login_lock_seconds: int = 900
 
     def model_post_init(self, __context) -> None:
         # Accept Railway/Heroku style postgres URLs (postgres:// or postgresql://)

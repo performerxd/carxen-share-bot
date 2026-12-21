@@ -1,0 +1,225 @@
+"""Web hardening helpers: client IP extraction, login throttling, headers, request metadata."""
+import ipaddress
+import threading
+import time
+from collections import deque
+from urllib.parse import urlsplit
+
+from app.core.config import settings
+
+STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+MAX_ADMIN_BODY_BYTES = 2 * 1024 * 1024  # 2 MiB for admin form posts
+
+# ---------------------------------------------------------------------------
+# Client IP
+# ---------------------------------------------------------------------------
+
+
+def _is_ip(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value)
+        return True
+    except ValueError:
+        return False
+
+
+def client_ip(request) -> str:
+    """Real client IP. Trusts proxy headers only when the app is behind the bundled
+    reverse proxy (the app port is not published publicly in docker-compose.vps.yml)."""
+    for header in ("cf-connecting-ip", "x-real-ip", "x-forwarded-for"):
+        raw = request.headers.get(header)
+        if not raw:
+            continue
+        candidate = raw.split(",")[0].strip()
+        if _is_ip(candidate):
+            return candidate
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def parse_user_agent(ua: str) -> str:
+    ua = (ua or "").strip()
+    if not ua:
+        return "Unknown client"
+    browser = "Unknown browser"
+    low = ua.lower()
+    for needle, label in (
+        ("edg/", "Edge"),
+        ("opr/", "Opera"),
+        ("chrome/", "Chrome"),
+        ("firefox/", "Firefox"),
+        ("safari/", "Safari"),
+        ("curl/", "curl"),
+        ("python-httpx", "httpx"),
+        ("python-requests", "requests"),
+        ("postmanruntime", "Postman"),
+        ("bot", "Bot"),
+    ):
+        if needle in low:
+            browser = label
+            break
+    os_name = "Unknown OS"
+    for needle, label in (
+        ("windows", "Windows"),
+        ("android", "Android"),
+        ("iphone", "iOS"),
+        ("ipad", "iPadOS"),
+        ("mac os x", "macOS"),
+        ("macintosh", "macOS"),
+        ("linux", "Linux"),
+    ):
+        if needle in low:
+            os_name = label
+            break
+    return f"{browser} on {os_name}"
+
+
+def request_meta(request) -> dict:
+    ua = request.headers.get("user-agent", "")
+    return {
+        "ip": client_ip(request),
+        "user_agent": ua[:300],
+        "device": parse_user_agent(ua),
+        "forwarded_for": (request.headers.get("x-forwarded-for") or "")[:300],
+        "path": str(request.url.path),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Login brute-force protection (in-process; single app container)
+# ---------------------------------------------------------------------------
+
+_guard_lock = threading.Lock()
+_failures: dict[str, deque[float]] = {}
+_locked_until: dict[str, float] = {}
+
+
+def _limit() -> tuple[int, int]:
+    max_attempts = max(1, int(settings.login_max_attempts or 5))
+    lock_seconds = max(1, int(settings.login_lock_seconds or 900))
+    return max_attempts, lock_seconds
+
+
+def _prune(key: str, now: float, window: float) -> None:
+    q = _failures.get(key)
+    if q is None:
+        return
+    while q and now - q[0] > window:
+        q.popleft()
+    if not q:
+        _failures.pop(key, None)
+
+
+def locked_seconds(ip: str, username: str = "") -> int:
+    """Seconds remaining on an active lock for this IP or username (0 = not locked)."""
+    now = time.time()
+    keys = [f"ip:{ip}"]
+    if username:
+        keys.append(f"user:{username.strip().lower()}")
+    with _guard_lock:
+        remaining = 0.0
+        for key in keys:
+            until = _locked_until.get(key, 0.0)
+            if until > now:
+                remaining = max(remaining, until - now)
+            elif until:
+                _locked_until.pop(key, None)
+    return int(remaining) + (1 if remaining else 0)
+
+
+def record_failure(ip: str, username: str = "") -> tuple[bool, int]:
+    """Record a failed login. Returns (lock_just_triggered, recent_failure_count)."""
+    max_attempts, lock_seconds = _limit()
+    now = time.time()
+    keys = [f"ip:{ip}"]
+    if username:
+        keys.append(f"user:{username.strip().lower()}")
+    triggered = False
+    highest = 0
+    with _guard_lock:
+        for key in keys:
+            q = _failures.setdefault(key, deque())
+            q.append(now)
+            _prune(key, now, max(lock_seconds, 600))
+            count = len(q)
+            highest = max(highest, count)
+            if count >= max_attempts:
+                if _locked_until.get(key, 0.0) <= now:
+                    triggered = True
+                _locked_until[key] = now + lock_seconds
+                q.clear()
+    return triggered, highest
+
+
+def reset_failures(ip: str, username: str = "") -> None:
+    keys = [f"ip:{ip}"]
+    if username:
+        keys.append(f"user:{username.strip().lower()}")
+    with _guard_lock:
+        for key in keys:
+            _failures.pop(key, None)
+            _locked_until.pop(key, None)
+
+
+# ---------------------------------------------------------------------------
+# Origin / CSRF assistance
+# ---------------------------------------------------------------------------
+
+
+def _authority(url_or_host: str) -> str:
+    raw = (url_or_host or "").strip()
+    if not raw:
+        return ""
+    parsed = urlsplit(raw if "://" in raw else f"//{raw}")
+    return (parsed.netloc or "").lower()
+
+
+def origin_allowed(request) -> bool:
+    """Reject cross-site state-changing requests when the browser supplies Origin/Referer."""
+    request_host = _authority(request.headers.get("x-forwarded-host") or request.headers.get("host") or "")
+    source = request.headers.get("origin") or request.headers.get("referer") or ""
+    if not source:
+        return True
+    source_host = _authority(source)
+    if not source_host or not request_host:
+        return True
+    return source_host == request_host
+
+
+# ---------------------------------------------------------------------------
+# Security headers
+# ---------------------------------------------------------------------------
+
+CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data:; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'; "
+    "form-action 'self'"
+)
+
+
+def apply_security_headers(response, path: str = "/") -> None:
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    )
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    response.headers.setdefault("Content-Security-Policy", CSP)
+    if settings.is_production:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    if path.startswith("/admin"):
+        response.headers.setdefault("Cache-Control", "no-store, max-age=0")
+        response.headers.setdefault("Pragma", "no-cache")

@@ -7,6 +7,8 @@
 process (webhook mode). Set WEBAPP_PORT=0 for a polling-only process.
 """
 import asyncio
+import hmac
+import os
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,12 +16,19 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.admin.routes import api_router
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.core.logging_config import get_logger
+from app.core.web_security import (
+    MAX_ADMIN_BODY_BYTES,
+    STATE_CHANGING_METHODS,
+    apply_security_headers,
+    origin_allowed,
+)
 
 setup_logging()
 logger = get_logger(__name__)
@@ -215,6 +224,16 @@ async def lifespan(app: FastAPI):
         await asyncio.to_thread(run_migrations)
     except Exception:
         logger.exception("migration_failed_on_startup")
+    # Apply DB-stored environment overrides (editable in the admin panel) before
+    # validating configuration or starting the bot.
+    try:
+        from app.database.session import session_factory
+        from app.services import runtime_config
+
+        async with session_factory() as db_session:
+            await runtime_config.apply_overrides(db_session)
+    except Exception:
+        logger.exception("config_overrides_failed_on_startup")
     errors = settings.validate_bot_runtime()
     if errors:
         for error in errors:
@@ -241,6 +260,35 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Telegram Referral Bot", lifespan=lifespan, docs_url=None, redoc_url=None)
 
+
+def _debug_guard(request: Request) -> None:
+    """Diagnostic endpoints are only reachable by a logged-in admin (or when
+    ENABLE_DEBUG_ENDPOINTS=true is set explicitly)."""
+    if os.environ.get("ENABLE_DEBUG_ENDPOINTS", "").strip().lower() in {"1", "true", "yes"}:
+        return
+    from app.admin.auth import get_session
+
+    if get_session(request) is None:
+        raise HTTPException(status_code=404)
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    path = request.url.path
+    if request.method in STATE_CHANGING_METHODS and path.startswith("/admin"):
+        if not origin_allowed(request):
+            logger.warning("cross_site_request_blocked path=%s", path)
+            return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > MAX_ADMIN_BODY_BYTES:
+            return JSONResponse({"detail": "Request body too large"}, status_code=413)
+    response = await call_next(request)
+    if "server" in response.headers:
+        del response.headers["server"]
+    apply_security_headers(response, path)
+    return response
+
+
 app.mount(
     "/admin/static",
     StaticFiles(directory=str(Path(__file__).resolve().parent / "admin" / "static")),
@@ -262,8 +310,9 @@ async def health():
 
 
 @app.get("/botinfo", include_in_schema=False)
-async def botinfo():
+async def botinfo(request: Request):
     """Diagnostics: is polling alive, when was the last update, last error."""
+    _debug_guard(request)
     import time
 
     task_alive = runtime.polling_task is not None and not runtime.polling_task.done()
@@ -302,8 +351,9 @@ async def botinfo():
 
 
 @app.get("/botselftest", include_in_schema=False)
-async def botselftest():
+async def botselftest(request: Request):
     """Raw Telegram API probe: who am I, is a webhook set, what does getUpdates return."""
+    _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized", "poll_error": runtime.poll_error}
     out: dict = {}
@@ -336,8 +386,9 @@ async def botselftest():
 
 
 @app.get("/botping", include_in_schema=False)
-async def botping(user_id: int, text: str = "PING - reply /start to this chat"):
+async def botping(request: Request, user_id: int, text: str = "PING - reply /start to this chat"):
     """Temporary debug: make the bot send a message to a user directly."""
+    _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized"}
     try:
@@ -348,8 +399,9 @@ async def botping(user_id: int, text: str = "PING - reply /start to this chat"):
 
 
 @app.get("/botchannels", include_in_schema=False)
-async def botchannels(user_id: int = 0):
+async def botchannels(request: Request, user_id: int = 0):
     """Diagnostic: show required channel config + live membership check result."""
+    _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized"}
     from app.database.session import session_factory
@@ -383,7 +435,7 @@ async def botchannels(user_id: int = 0):
 async def telegram_webhook(secret: str, request: Request):
     import traceback as _tb
 
-    if secret != settings.webhook_secret:
+    if not hmac.compare_digest(secret, settings.webhook_secret):
         logger.warning("webhook_rejected_bad_secret")
         raise HTTPException(status_code=403)
     if runtime.bot is None or runtime.dp is None:

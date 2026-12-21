@@ -13,6 +13,7 @@ from app.admin.routes.transactions import router as transactions_router
 from app.admin.routes.settings import router as settings_router
 from app.admin.routes.channels import router as channels_router
 from app.admin.routes.audit import router as audit_router
+from app.admin.routes.system import router as system_router
 
 api_router = APIRouter()
 api_router.include_router(auth_router)  # already prefixed with /admin
@@ -28,5 +29,6 @@ for section_router in (
     settings_router,
     channels_router,
     audit_router,
+    system_router,
 ):
     api_router.include_router(section_router, prefix="/admin")
