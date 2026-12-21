@@ -43,6 +43,12 @@ def setup_logging() -> None:
     root.addHandler(handler)
     root.setLevel(level)
 
+    # uvicorn's dictConfig may have disabled loggers created before it ran
+    # (disable_existing_loggers); re-enable them and let them propagate to root.
+    for obj in list(logging.Logger.manager.loggerDict.values()):
+        if isinstance(obj, logging.Logger):
+            obj.disabled = False
+
     # Third-party noise reduction
     logging.getLogger("aiogram.event").setLevel(logging.WARNING)
     logging.getLogger("aiosqlite").setLevel(logging.WARNING)
