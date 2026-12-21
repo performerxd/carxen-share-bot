@@ -16,6 +16,7 @@ from app.core.security import (
     create_session_token,
     generate_csrf_token,
     read_session_token,
+    session_version,
     verify_admin_password,
     verify_csrf,
 )
@@ -74,6 +75,10 @@ def get_session(request: Request) -> dict | None:
     bound = session.get("ua")
     if bound and not hmac.compare_digest(str(bound), _ua_hash(request)):
         logger.warning("admin_session_ua_mismatch ip=%s", client_ip(request))
+        return None
+    # Password/username changes bump session_version() and kill all older sessions.
+    pv = str(session.get("pv") or "")
+    if not pv or not hmac.compare_digest(pv, session_version()):
         return None
     return session
 
@@ -216,6 +221,7 @@ async def login(request: Request, response: Response):
             "username": username,
             "csrf": csrf,
             "ua": _ua_hash(request),
+            "pv": session_version(),
             "iat": int(time.time()),
         }
     )

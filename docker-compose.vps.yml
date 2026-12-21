@@ -32,7 +32,7 @@ services:
     env_file: .env
     # Port 8000 is only reachable by Caddy on the private compose network, so the
     # X-Forwarded-* headers from Caddy can be trusted for real client IPs.
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]
     environment:
       BOT_MODE: webhook
       WEBAPP_HOST: 0.0.0.0

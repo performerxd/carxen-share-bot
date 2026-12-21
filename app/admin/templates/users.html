@@ -7,16 +7,14 @@
   <input type="text" name="q" value="{{ query }}" placeholder="Search by ID, username or name">
   <button type="submit" class="btn">Search</button>
 </form>
-<form method="post" action="/admin/users/remind-unverified" class="toolbar"
-      onsubmit="return confirm('Send a channel-join reminder DM to every unverified user?')">
+<form method="post" action="/admin/users/remind-unverified" class="toolbar" data-confirm="Send a channel-join reminder DM to every unverified user?">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <button type="submit" class="btn btn-primary">Send join reminder to unverified users</button>
 </form>
-<form method="post" action="/admin/users/bulk-points" class="toolbar"
-      onsubmit="return confirm('Add/subtract points for EVERY active user?')">
+<form method="post" action="/admin/users/bulk-points" class="toolbar" data-confirm="Add/subtract points for every active user?">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <input type="number" name="amount" value="1" min="-1000" max="1000" style="width:90px;" required>
-  <input type="text" name="reason" placeholder="Reason (e.g. promotional reward)" style="width:260px;">
+  <input type="number" name="amount" value="1" min="-1000" max="1000" class="input-xs" required>
+  <input type="text" name="reason" placeholder="Reason (e.g. promotional reward)" class="input-md">
   <button type="submit" class="btn btn-primary">Add points to all users</button>
 </form>
 {% if users %}

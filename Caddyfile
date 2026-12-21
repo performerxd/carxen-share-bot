@@ -1,6 +1,9 @@
 darkcarxen.nl {
-	@blocked path /botping /botchannels /botselftest /botinfo
+	@blocked path /botping /botchannels /botselftest /botinfo /env /.env /.git/* /wp-admin* /xmlrpc.php
 	respond @blocked 404
+
+	header -Server
+	header -X-Powered-By
 
 	reverse_proxy app:8000
 }

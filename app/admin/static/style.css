@@ -449,6 +449,12 @@ select {
 .btn-success { background: transparent; border-color: rgba(142, 230, 160, .38); color: var(--success); }
 .btn-success:hover { background: var(--success-soft); border-color: var(--success); }
 .btn-sm, .btn-small { padding: 4px 9px; font-size: 11.5px; border-radius: 5px; }
+.input-xs { width: 90px !important; }
+.input-md { width: 260px !important; }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.w-full { width: 100%; }
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
 .btn-block { width: 100%; }
 .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 

@@ -1,4 +1,5 @@
 """Security helpers: password verification/hashing and signed web sessions."""
+import hashlib
 import hmac
 import secrets
 from typing import Any
@@ -30,6 +31,23 @@ def verify_admin_password(password: str) -> bool:
 
 def admin_auth_configured() -> bool:
     return bool(settings.admin_password_hash or settings.admin_password)
+
+
+def session_version() -> str:
+    """Fingerprint of the current admin credentials.
+
+    Stored in every session token and checked on each request, so changing the
+    admin username or password invalidates all previously issued sessions.
+    """
+    material = "|".join(
+        [
+            settings.admin_username or "",
+            settings.admin_password_hash or "",
+            settings.admin_password or "",
+            settings.secret_key or "",
+        ]
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
 
 
 def _serializer() -> URLSafeTimedSerializer:

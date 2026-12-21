@@ -41,7 +41,7 @@
   </aside>
   <div class="main">
     <header class="topbar">
-      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Toggle navigation">☰</button>
+      <button class="menu-toggle" aria-label="Toggle navigation">☰</button>
       <div class="topbar-title">{% block topbar %}console / {% block section %}{{ active_nav or 'home' }}{% endblock %}{% endblock %}</div>
       <div class="topbar-user">
         {% if admin_username %}<span>{{ admin_username }}</span> · <a href="/admin/logout">Log out</a>{% endif %}
@@ -55,5 +55,6 @@
     </main>
   </div>
 </div>
+<script src="/admin/static/app.js" defer></script>
 </body>
 </html>

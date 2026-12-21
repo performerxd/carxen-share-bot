@@ -178,7 +178,8 @@ def _authority(url_or_host: str) -> str:
 
 def origin_allowed(request) -> bool:
     """Reject cross-site state-changing requests when the browser supplies Origin/Referer."""
-    request_host = _authority(request.headers.get("x-forwarded-host") or request.headers.get("host") or "")
+    # Prefer the Host header Caddy forwards unchanged; X-Forwarded-Host is only a fallback.
+    request_host = _authority(request.headers.get("host") or request.headers.get("x-forwarded-host") or "")
     source = request.headers.get("origin") or request.headers.get("referer") or ""
     if not source:
         return True
@@ -195,8 +196,8 @@ def origin_allowed(request) -> bool:
 CSP = (
     "default-src 'self'; "
     "img-src 'self' data:; "
-    "style-src 'self' 'unsafe-inline'; "
-    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self'; "
+    "script-src 'self'; "
     "font-src 'self'; "
     "connect-src 'self'; "
     "object-src 'none'; "
@@ -214,6 +215,8 @@ def apply_security_headers(response, path: str = "/") -> None:
         "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
     )
     response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault("Origin-Agent-Cluster", "?1")
     response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
     response.headers.setdefault("Content-Security-Policy", CSP)
     if settings.is_production:

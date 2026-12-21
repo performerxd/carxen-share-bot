@@ -216,6 +216,11 @@ runtime = BotRuntime()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # uvicorn's CLI logging config can disable loggers created at import time;
+    # re-install the structured handler now so security events are always logged.
+    from app.core.logging import setup_logging as _setup_logging
+
+    _setup_logging()
     # Ensure the schema exists before any handler touches the database.
     # Railway runs the Docker CMD directly, so `alembic upgrade head` is not
     # guaranteed to have run before uvicorn starts.
@@ -276,13 +281,13 @@ def _debug_guard(request: Request) -> None:
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
     path = request.url.path
-    if request.method in STATE_CHANGING_METHODS and path.startswith("/admin"):
-        if not origin_allowed(request):
-            logger.warning("cross_site_request_blocked path=%s", path)
-            return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
+    if request.method in STATE_CHANGING_METHODS:
         length = request.headers.get("content-length", "")
         if length.isdigit() and int(length) > MAX_ADMIN_BODY_BYTES:
             return JSONResponse({"detail": "Request body too large"}, status_code=413)
+        if path.startswith("/admin") and not origin_allowed(request):
+            logger.warning("cross_site_request_blocked path=%s", path)
+            return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
     response = await call_next(request)
     if "server" in response.headers:
         del response.headers["server"]

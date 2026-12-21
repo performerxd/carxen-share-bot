@@ -39,7 +39,7 @@
 
     <label>New admin panel password <span class="badge">never shown</span></label>
     <input type="password" name="new_admin_password" value="" placeholder="Leave blank to keep current password" autocomplete="new-password" minlength="8">
-    <p class="muted small">Minimum 8 characters. Stored as a bcrypt hash in the database. Changing it does not log you out of this session.</p>
+    <p class="muted small">Minimum 8 characters. Stored as a bcrypt hash in the database. Changing your username or password immediately signs out every existing session (including this one) — sign in again with the new credentials.</p>
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">Save configuration</button>
@@ -59,7 +59,7 @@
     <button type="submit" class="btn btn-small">Reset override</button>
   </form>
   {% set any_overridden = fields | selectattr('overridden') | list %}
-  {% if not any_overridden %}<p class="muted small" style="margin-top:10px;">No database overrides yet — all values come from the environment.</p>{% endif %}
+  {% if not any_overridden %}<p class="muted small mt-10">No database overrides yet — all values come from the environment.</p>{% endif %}
 </div>
 
 <div class="panel">

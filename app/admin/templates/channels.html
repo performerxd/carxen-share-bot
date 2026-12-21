@@ -61,8 +61,7 @@
             <input type="hidden" name="chat_id" value="{{ c.get('id') }}">
             <button type="submit" class="btn btn-small">{{ 'Make optional' if c.get('force', true) else 'Make required' }}</button>
           </form>
-          <form method="post" action="/admin/channels/delete" class="inline-form"
-                onsubmit="return confirm('Remove this channel?');">
+          <form method="post" action="/admin/channels/delete" class="inline-form" data-confirm="Remove this channel?">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="chat_id" value="{{ c.get('id') }}">
             <button type="submit" class="btn btn-small btn-danger">Remove</button>
