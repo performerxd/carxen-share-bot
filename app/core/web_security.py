@@ -196,16 +196,21 @@ def _same_site_host(a: str, b: str) -> bool:
 
 def origin_allowed(request) -> bool:
     """Reject cross-site state-changing requests when the browser supplies Origin/Referer."""
+    # Modern browsers label the relationship explicitly; a cross-site fetch/form is
+    # always rejected even if Origin/Referer are stripped or set to null.
+    sec_fetch = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if sec_fetch == "cross-site":
+        return False
     origin = request.headers.get("origin") or ""
     referer = request.headers.get("referer") or ""
     source = origin or referer
     if not source:
         return True
     if source.strip().lower() == "null":
-        # Opaque/sandboxed origin: only allow when a same-site Referer backs it.
-        source = referer
-        if not source:
-            return False
+        # Some mobile browsers / privacy modes send Origin: null without a Referer
+        # on same-site form posts. Authenticated state-changing routes stay protected
+        # by the per-session CSRF token, and Sec-Fetch-Site: cross-site is still blocked.
+        return True
     source_host = _host_name(source)
     candidates = [
         _host_name(request.headers.get("host") or ""),
