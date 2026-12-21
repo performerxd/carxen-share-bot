@@ -268,17 +268,23 @@ async def lifespan(app: FastAPI):
     logger.info("Shutdown complete")
 
 
-app = FastAPI(title="Telegram Referral Bot", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(
+    title="Telegram Referral Bot",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 
-def _debug_guard(request: Request) -> None:
+async def _debug_guard(request: Request) -> None:
     """Diagnostic endpoints are only reachable by a logged-in admin (or when
     ENABLE_DEBUG_ENDPOINTS=true is set explicitly)."""
     if os.environ.get("ENABLE_DEBUG_ENDPOINTS", "").strip().lower() in {"1", "true", "yes"}:
         return
     from app.admin.auth import get_session
 
-    if get_session(request) is None:
+    if await get_session(request) is None:
         raise HTTPException(status_code=404)
 
 
@@ -289,9 +295,14 @@ async def security_middleware(request: Request, call_next):
         length = request.headers.get("content-length", "")
         if length.isdigit() and int(length) > MAX_ADMIN_BODY_BYTES:
             return JSONResponse({"detail": "Request body too large"}, status_code=413)
-        if path.startswith("/admin") and not origin_allowed(request):
-            logger.warning("cross_site_request_blocked path=%s %s", path, origin_debug(request))
-            return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
+        if path.startswith("/admin"):
+            # Form posts from browsers always carry Content-Length; rejecting
+            # chunked bodies closes the streaming bypass of the size limit.
+            if not length.isdigit() and "chunked" in request.headers.get("transfer-encoding", "").lower():
+                return JSONResponse({"detail": "Length Required"}, status_code=411)
+            if not origin_allowed(request):
+                logger.warning("cross_site_request_blocked path=%s %s", path, origin_debug(request))
+                return JSONResponse({"detail": "Cross-site request blocked"}, status_code=403)
     response = await call_next(request)
     if "server" in response.headers:
         del response.headers["server"]
@@ -322,13 +333,13 @@ async def root(request: Request):
 
 @app.get("/health", include_in_schema=False)
 async def health():
-    return {"status": "ok", "mode": settings.bot_mode}
+    return {"status": "ok"}
 
 
 @app.get("/botinfo", include_in_schema=False)
 async def botinfo(request: Request):
     """Diagnostics: is polling alive, when was the last update, last error."""
-    _debug_guard(request)
+    await _debug_guard(request)
     import time
 
     task_alive = runtime.polling_task is not None and not runtime.polling_task.done()
@@ -369,7 +380,7 @@ async def botinfo(request: Request):
 @app.get("/botselftest", include_in_schema=False)
 async def botselftest(request: Request):
     """Raw Telegram API probe: who am I, is a webhook set, what does getUpdates return."""
-    _debug_guard(request)
+    await _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized", "poll_error": runtime.poll_error}
     out: dict = {}
@@ -404,7 +415,7 @@ async def botselftest(request: Request):
 @app.get("/botping", include_in_schema=False)
 async def botping(request: Request, user_id: int, text: str = "PING - reply /start to this chat"):
     """Temporary debug: make the bot send a message to a user directly."""
-    _debug_guard(request)
+    await _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized"}
     try:
@@ -417,7 +428,7 @@ async def botping(request: Request, user_id: int, text: str = "PING - reply /sta
 @app.get("/botchannels", include_in_schema=False)
 async def botchannels(request: Request, user_id: int = 0):
     """Diagnostic: show required channel config + live membership check result."""
-    _debug_guard(request)
+    await _debug_guard(request)
     if runtime.bot is None:
         return {"error": "bot not initialized"}
     from app.database.session import session_factory
@@ -451,7 +462,12 @@ async def botchannels(request: Request, user_id: int = 0):
 async def telegram_webhook(secret: str, request: Request):
     import traceback as _tb
 
-    if not hmac.compare_digest(secret, settings.webhook_secret):
+    header_secret = request.headers.get("x-telegram-bot-api-secret-token", "")
+    if (
+        not settings.webhook_secret
+        or not hmac.compare_digest(secret, settings.webhook_secret)
+        or not hmac.compare_digest(header_secret, settings.webhook_secret)
+    ):
         logger.warning("webhook_rejected_bad_secret")
         raise HTTPException(status_code=403)
     if runtime.bot is None or runtime.dp is None:

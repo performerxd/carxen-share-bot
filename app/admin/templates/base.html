@@ -44,7 +44,13 @@
       <button class="menu-toggle" aria-label="Toggle navigation">☰</button>
       <div class="topbar-title">{% block topbar %}console / {% block section %}{{ active_nav or 'home' }}{% endblock %}{% endblock %}</div>
       <div class="topbar-user">
-        {% if admin_username %}<span>{{ admin_username }}</span> · <a href="/admin/logout">Log out</a>{% endif %}
+        {% if admin_username %}
+        <span>{{ admin_username }}</span>
+        <form method="post" action="/admin/logout" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="link-btn">Log out</button>
+        </form>
+        {% endif %}
       </div>
     </header>
     <main class="content">

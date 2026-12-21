@@ -2,6 +2,8 @@
 import asyncio
 import html
 import ipaddress
+import threading
+import time
 from datetime import datetime, timezone
 
 import httpx
@@ -14,6 +16,29 @@ logger = get_logger(__name__)
 # Strong references to in-flight alert tasks so they are never garbage-collected
 # before the HTTP request to Telegram completes.
 _background_tasks: set[asyncio.Task] = set()
+
+# Global alert throttles: failed/lock alerts are capped so an attacker cannot
+# flood the admin Telegram chats with notifications.
+_alert_throttle_lock = threading.Lock()
+_last_failed_alert = 0.0
+_last_locked_alert = 0.0
+FAILED_ALERT_INTERVAL = 300.0   # one failed-login alert per 5 minutes
+LOCKED_ALERT_INTERVAL = 60.0    # one lockout alert per minute
+
+
+def _throttled(kind: str) -> bool:
+    global _last_failed_alert, _last_locked_alert
+    now = time.time()
+    with _alert_throttle_lock:
+        if kind == "failed":
+            if now - _last_failed_alert < FAILED_ALERT_INTERVAL:
+                return True
+            _last_failed_alert = now
+        else:
+            if now - _last_locked_alert < LOCKED_ALERT_INTERVAL:
+                return True
+            _last_locked_alert = now
+    return False
 
 
 def _spawn(coro) -> None:
@@ -193,8 +218,12 @@ def notify_login_success(username: str, meta: dict) -> None:
 
 
 def notify_login_failed(username: str, meta: dict, attempts: int) -> None:
+    if _throttled("failed"):
+        return
     _schedule(_emit("failed", username, meta, attempts=attempts))
 
 
 def notify_login_locked(username: str, meta: dict, minutes: int) -> None:
+    if _throttled("locked"):
+        return
     _schedule(_emit("locked", username, meta, minutes=minutes))

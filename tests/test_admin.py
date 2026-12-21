@@ -76,7 +76,22 @@ def test_users_page_renders(client):
     assert response.status_code == 200
 
 
+def test_openapi_disabled(client):
+    assert client.get("/openapi.json").status_code == 404
+
+
 def test_logout_clears_session(client):
+    import re
+
     client.post("/admin/login", data={"username": "admin", "password": "test-password"})
-    response = client.get("/admin/logout", follow_redirects=False)
+    page = client.get("/admin")
+    csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+    old_cookie = client.cookies.get("admin_session")
+    # GET logout must not work anymore
+    assert client.get("/admin/logout", follow_redirects=False).status_code == 405
+    response = client.post("/admin/logout", data={"csrf_token": csrf}, follow_redirects=False)
     assert response.status_code == 303
+    assert client.get("/admin", follow_redirects=False).status_code == 303
+    # The revoked token cannot be replayed even if captured before logout.
+    replay = client.get("/admin", cookies={"admin_session": old_cookie}, follow_redirects=False)
+    assert replay.status_code == 303
