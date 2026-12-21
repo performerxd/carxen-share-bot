@@ -18,6 +18,7 @@ from alembic.config import Config
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 from app.admin.routes import api_router
 from app.core.config import settings
@@ -297,11 +298,17 @@ app.mount(
 app.include_router(api_router)
 
 
-@app.get("/", include_in_schema=False)
-async def root():
-    from fastapi.responses import RedirectResponse
+site_templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "admin" / "templates"))
 
-    return RedirectResponse("/admin", status_code=307)
+
+@app.get("/", include_in_schema=False)
+@app.get("/about", include_in_schema=False)
+async def root(request: Request):
+    return site_templates.TemplateResponse(
+        request,
+        "landing.html",
+        {"request": request, "bot_username": (settings.bot_username or "").lstrip("@")},
+    )
 
 
 @app.get("/health", include_in_schema=False)

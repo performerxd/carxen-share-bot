@@ -27,10 +27,9 @@ from app.core.web_security import (
     reset_failures,
 )
 from app.services.security_alerts import (
-    login_failed_alert,
-    login_locked_alert,
-    login_success_alert,
-    notify_admins,
+    notify_login_failed,
+    notify_login_locked,
+    notify_login_success,
 )
 
 logger = get_logger(__name__)
@@ -191,9 +190,9 @@ async def login(request: Request, response: Response):
             f"ip={ip} device={meta['device']} ua={meta['user_agent'][:180]} failures={count}",
         )
         if triggered:
-            notify_admins(login_locked_alert(username, meta, max(1, settings.login_lock_seconds // 60)))
+            notify_login_locked(username, meta, max(1, settings.login_lock_seconds // 60))
         elif count in (1, 3):
-            notify_admins(login_failed_alert(username, meta, count))
+            notify_login_failed(username, meta, count)
         remaining_after = locked_seconds(ip, username)
         if remaining_after > 0:
             minutes = max(1, (remaining_after + 59) // 60)
@@ -237,7 +236,7 @@ async def login(request: Request, response: Response):
         meta,
         f"ip={ip} device={meta['device']} ua={meta['user_agent'][:180]}",
     )
-    notify_admins(login_success_alert(username, meta))
+    notify_login_success(username, meta)
     return redirect
 
 

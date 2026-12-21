@@ -103,6 +103,45 @@ FIELDS: dict[str, dict] = {
         "label": "LOGIN_LOCK_SECONDS",
         "hint": "Lockout duration in seconds.",
     },
+    "environment": {
+        "attr": "environment",
+        "type": "choice",
+        "choices": ["production", "development"],
+        "label": "ENVIRONMENT",
+        "hint": "production enables secure cookies and HSTS. Apply: restart required.",
+        "restart": True,
+    },
+    "redis_url": {
+        "attr": "redis_url",
+        "type": "str",
+        "label": "REDIS_URL",
+        "hint": "Redis connection string for FSM storage, e.g. redis://redis:6379/0. Empty falls back to env; restart required.",
+        "restart": True,
+    },
+    "private_channel_id": {
+        "attr": "private_channel_id",
+        "type": "int",
+        "label": "PRIVATE_CHANNEL_ID",
+        "hint": "Fallback channel used when no channels are configured on the Channels page (e.g. -1001234567890).",
+    },
+    "private_channel_invite_link": {
+        "attr": "private_channel_invite_link",
+        "type": "str",
+        "label": "PRIVATE_CHANNEL_INVITE_LINK",
+        "hint": "Invite link for the fallback private channel, e.g. https://t.me/+...",
+    },
+    "public_channel_id": {
+        "attr": "public_channel_id",
+        "type": "int",
+        "label": "PUBLIC_CHANNEL_ID",
+        "hint": "Optional public channel ID (informational, never required).",
+    },
+    "public_channel_link": {
+        "attr": "public_channel_link",
+        "type": "str",
+        "label": "PUBLIC_CHANNEL_LINK",
+        "hint": "Optional public channel link.",
+    },
 }
 
 # Original env-derived values, captured before any DB override is applied.

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carxen — Telegram access platform</title>
+  <meta name="description" content="Carxen is a Telegram referral and content access platform with private-channel verification, points, and an operator console.">
+  <link rel="stylesheet" href="/admin/static/landing.css">
+</head>
+<body>
+  <header class="site-head">
+    <a class="brand" href="/">
+      <span class="brand-mark">C</span>
+      <span class="brand-text">CARXEN</span>
+    </a>
+    <nav class="site-nav">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a class="nav-admin" href="/admin">Admin console</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-grid"></div>
+      <div class="hero-inner">
+        <p class="eyebrow">Telegram referral &amp; content platform</p>
+        <h1>One link. Verified members. Unlocked content.</h1>
+        <p class="lede">Carxen runs a private-channel verification flow, a one-time referral points system, and a database-driven content menu — all managed from a hardened operator console.</p>
+        <div class="cta-row">
+          {% if bot_username %}
+          <a class="btn btn-primary" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">Open @{{ bot_username }}</a>
+          {% endif %}
+          <a class="btn" href="/admin">Admin console</a>
+        </div>
+        <div class="status-line">
+          <span class="dot"></span>
+          <span>Service online</span>
+          <span class="sep">/</span>
+          <span>Webhook secured over TLS</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <p class="eyebrow">How it works</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">01</span>
+          <h3>Start the bot</h3>
+          <p>Open the bot on Telegram and press Start. Your account is registered and your private link is ready.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <h3>Verify the channel</h3>
+          <p>Join the private channel through the invite button. Membership is checked against Telegram directly — never trusted from a click.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <h3>Invite &amp; unlock</h3>
+          <p>Invite friends with your referral link. Points are awarded once, after your friend completes verification, and unlock locked content.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <p class="eyebrow">Capabilities</p>
+      <div class="feature-grid">
+        <div class="feature">
+          <h3>Mandatory verification</h3>
+          <p>Private-channel membership checked live through the Telegram API on every gate.</p>
+        </div>
+        <div class="feature">
+          <h3>One-time referrals</h3>
+          <p>Self and duplicate referrals rejected; points awarded exactly once with a full transaction ledger.</p>
+        </div>
+        <div class="feature">
+          <h3>Dynamic content</h3>
+          <p>Text, photo, video, GIF, document or audio entries with optional point locks and menu buttons, all database-driven.</p>
+        </div>
+        <div class="feature">
+          <h3>Support tickets</h3>
+          <p>Users open tickets inside the bot; operators reply from the console and the answer lands in Telegram.</p>
+        </div>
+        <div class="feature">
+          <h3>Broadcasts</h3>
+          <p>Targeted messages to all, verified, or minimum-point audiences with per-type media and delivery stats.</p>
+        </div>
+        <div class="feature">
+          <h3>Hardened console</h3>
+          <p>Encrypted sessions, CSRF and cross-origin protection, brute-force lockouts, and instant Telegram login alerts.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <span>CARXEN</span>
+    <span>Operator access at <a href="/admin">/admin</a></span>
+  </footer>
+</body>
+</html>
