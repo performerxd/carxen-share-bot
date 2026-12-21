@@ -4,7 +4,9 @@ darkcarxen.nl {
 
 	header -Server
 	header -X-Powered-By
-	header_down -Via
 
-	reverse_proxy app:8000
+	reverse_proxy app:8000 {
+		header_down -Via
+		header_down -Server
+	}
 }
